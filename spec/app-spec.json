@@ -1,0 +1,98 @@
+{
+  "apiVersion": "puddleworks.dev/app-spec/v1",
+  "kind": "AppSpec",
+  "name": "github-pr-merge",
+  "title": "Guarded GitHub PR merge with CI diagnosis and stack handling",
+  "specification": {
+    "purpose": "Report whether a GitHub pull request is ready to merge and, only when asked, retarget a stacked one and merge it pinned to its head commit, alone or as an ordered train.",
+    "inputs": [
+      {
+        "name": "repo",
+        "type": "string",
+        "description": "The repository, as owner/name.",
+        "required": true
+      },
+      {
+        "name": "number",
+        "type": "integer",
+        "description": "The pull request number.",
+        "required": true
+      },
+      {
+        "name": "merge",
+        "type": "boolean",
+        "description": "Retarget a stacked pull request whose base has gone, wait for checks and merge with the head commit pinned. Off, it only reports.",
+        "required": false,
+        "default": false
+      },
+      {
+        "name": "train",
+        "type": "string",
+        "description": "More pull request numbers in the same repository, comma-separated, merged in order after number.",
+        "required": false,
+        "default": ""
+      },
+      {
+        "name": "expectedHeads",
+        "type": "string",
+        "description": "The head commit SHAs you reviewed, comma-separated in pull request order; a pull request whose head differs is not merged.",
+        "required": false,
+        "default": ""
+      },
+      {
+        "name": "waitMinutes",
+        "type": "integer",
+        "description": "With merge only: how long to wait for pending checks, including those a retarget starts.",
+        "required": false,
+        "default": 30
+      }
+    ],
+    "output": "One item per pull request: its check counts, each failing job with its name, link and log tail, head commit, mergeability, review decision, base branch and whether it has merged or been deleted, whether it is ready and why not, what was done (none, retargeted, merged, stopped, not reached) with the merge commit read back, and a one-line text.",
+    "outOfScope": [
+      "Squash or rebase merges unless the repository allows only those; the default is a merge commit",
+      "Fixing failing checks or pushing to the PR branch",
+      "Deleting branches after merging",
+      "Whether an issue is done (#31)"
+    ],
+    "settings": [
+      {
+        "name": "allowedOwners",
+        "description": "GitHub owners whose repositories it acts on, comma-separated, such as puddle-works,mesgme; any other repository is refused.",
+        "sensitive": false
+      }
+    ],
+    "recipe": {
+      "examples": [
+        {
+          "phrase": "is PR 159 in puddle-works/puddleworks-factory ready to merge",
+          "answer": "PR 159's checks, failing jobs, head commit, mergeability, review decision and base state, and whether it is ready to merge."
+        },
+        {
+          "phrase": "is PR 102 in mesgme/rave-swamp ready to merge",
+          "answer": "PR 102's checks, failing jobs, head commit, mergeability, review decision and base state, and whether it is ready to merge."
+        }
+      ],
+      "pieces": [
+        {
+          "name": "number",
+          "shape": "int"
+        },
+        {
+          "name": "repo",
+          "shape": "repo"
+        }
+      ],
+      "whenEmpty": "No checks have run on this pull request."
+    },
+    "recordedBy": "Mark Ellens",
+    "recordedAt": "2026-11-30T17:55:47.903Z"
+  },
+  "delivery": {
+    "method": "packaged_script"
+  },
+  "source": {
+    "url": "http://127.0.0.1:3002/requests/be84d450-0c49-4f61-a616-6e5b01053b9b",
+    "version": 1,
+    "specHash": "d917904ef219451eb13492013360d935f384f1addc245be259e70d78c5f6178e"
+  }
+}
