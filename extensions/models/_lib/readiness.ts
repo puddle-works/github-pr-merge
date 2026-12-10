@@ -303,6 +303,11 @@ export function logTail(log: string, lines = 20): string {
       l.replace(/\r$/, "")
         // deno-lint-ignore no-control-regex
         .replace(/\x1b\[[0-9;]*[A-Za-z]/g, "")
+        // OSC (title, clipboard, links), then any other control byte but tab.
+        // deno-lint-ignore no-control-regex
+        .replace(/\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)/g, "")
+        // deno-lint-ignore no-control-regex
+        .replace(/[\x00-\x08\x0a-\x1f\x7f-\x9f]/g, "")
         .replace(/^\uFEFF?\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z ?/, "")
     )
     .filter((l) => l.trim() !== "");

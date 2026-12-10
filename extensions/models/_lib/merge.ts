@@ -90,6 +90,8 @@ async function ghJson<T>(deps: Deps, what: string, args: string[]): Promise<T> {
 class Run {
   private repoInfo: RepoInfo | null = null;
   private readonly start: number;
+  /** What this run changed so far, by PR, so an error later can say so. */
+  private readonly done = new Map<number, string>();
 
   constructor(private readonly plan: Plan, private readonly deps: Deps) {
     this.start = deps.now();
@@ -393,6 +395,16 @@ class Run {
 
   async mergeTrain(): Promise<Item[]> {
     const deadline = this.start + this.plan.waitMinutes * 60_000;
+    try {
+      return await this.train(deadline);
+    } catch (e) {
+      if (this.done.size === 0) throw e;
+      const message = e instanceof Error ? e.message : String(e);
+      throw new Error(`${[...this.done.values()].join(" ")} Then: ${message}`);
+    }
+  }
+
+  private async train(deadline: number): Promise<Item[]> {
     const items: Item[] = [];
     let stoppedAt: number | null = null;
     for (const [i, n] of this.plan.numbers.entries()) {
@@ -451,6 +463,7 @@ class Run {
         );
       }
       retargetedFrom = r.pr.baseRefName ?? "";
+      this.done.set(n, `PR ${n} retargeted from ${retargetedFrom} to ${to}.`);
       judgeAfter = this.deps.now() + POLL_MS;
     }
     const extra = (): Partial<Item> =>
@@ -510,6 +523,10 @@ class Run {
       "--match-head-commit",
       head,
     ]);
+    this.done.set(
+      n,
+      `PR ${n} merge requested at ${head.slice(0, 7)} (not yet read back).`,
+    );
     // Read back, also when the call failed or timed out: GitHub may have acted.
     let back = r;
     for (let t = 0; t < READ_BACK_TRIES; t++) {
@@ -521,6 +538,7 @@ class Run {
     }
     const commit = back.pr.mergeCommit?.oid ?? null;
     if ((back.pr.state ?? "").toUpperCase() === "MERGED" && commit) {
+      this.done.set(n, `PR ${n} merged (merge commit ${commit.slice(0, 7)}).`);
       return this.item(
         n,
         { ...back, reasons: [] },

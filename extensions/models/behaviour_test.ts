@@ -19,7 +19,7 @@ import { parse } from "jsr:@std/yaml@1";
 import { type Deps, type Item, run } from "./github_pr_merge.ts";
 import type { GhResult } from "./_lib/gh.ts";
 import { makeRealGh } from "./_lib/gh.ts";
-import { redact } from "./_lib/readiness.ts";
+import { logTail, redact } from "./_lib/readiness.ts";
 
 // ---------------------------------------------------------------- fixtures
 
@@ -196,7 +196,10 @@ Deno.test("AC1: an open PR with a failing job reports the job's name, link and r
   const f = fake([
     ...repoRoutes(),
     prRoute(7, () => openPr({ statusCheckRollup: rollup })),
-    [/^api (--allow-escape-sequences )?repos\/puddle-works\/demo\/actions\/jobs\/\d+\/logs$/, () => log],
+    [
+      /^api (--allow-escape-sequences )?repos\/puddle-works\/demo\/actions\/jobs\/\d+\/logs$/,
+      () => log,
+    ],
   ]);
   const [it] = await run(args(), SETTINGS, f.deps);
   assertEquals(it.ready, false);
@@ -1347,4 +1350,33 @@ Deno.test("AC1: a log with terminal escape sequences is fetched, and an older gh
   ]);
   const [b] = await run(args(), SETTINGS, older.deps);
   assertEquals(b.failingJobs[0].logTail, "plain log line");
+});
+
+Deno.test("logTail removes OSC sequences and other control bytes a CI log may hold", () => {
+  const log = [
+    "2026-12-01T10:00:00.0Z before\x1b]52;c;ZXZpbA==\x07after",
+    "title\x1b]0;owned\x1b\\ link \x1b]8;;https://x.test\x1b\\x\x1b]8;;\x1b\\",
+    "back\x08space\x00nul\x7fdel\x9bc1 \x1b[31mred\x1b[0m",
+    "carriage\rreturn\ttab",
+  ].join("\n");
+  assertEquals(
+    logTail(log),
+    "beforeafter\ntitle link x\nbackspacenuldelc1 red\ncarriagereturn\ttab",
+  );
+});
+
+Deno.test("a gh failure after a train merged a PR says what was merged", async () => {
+  const f = fake([
+    ...repoRoutes(),
+    ...mergeable(7),
+    [/^pr view 8 /, () => fail("HTTP 502: Bad Gateway")],
+  ]);
+  const err = await assertRejects(() =>
+    run(args({ merge: true, train: "8" }), SETTINGS, f.deps)
+  );
+  assertStringIncludes(
+    (err as Error).message,
+    "PR 7 merged (merge commit eeeeeee). Then: ",
+  );
+  assertStringIncludes((err as Error).message, "Bad Gateway");
 });
