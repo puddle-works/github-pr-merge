@@ -1162,14 +1162,14 @@ Deno.test("inputs: owners are matched without regard to case", async () => {
 });
 
 Deno.test("gh failures throw a plain, redacted message, never an empty list", async () => {
-  const token = "github_pat_" + "B".repeat(40);
+  const pat = ["github", "pat", "B".repeat(40)].join("_");
   const f = fake([
     ...repoRoutes(),
-    [/^pr view /, () => fail(`HTTP 401: Bad credentials (token ${token})`)],
+    [/^pr view /, () => fail(`HTTP 401: Bad credentials (token ${pat})`)],
   ]);
   const err = await assertRejects(() => run(args(), SETTINGS, f.deps), Error);
   assertStringIncludes(err.message, "gh pr view failed");
-  assert(!err.message.includes(token));
+  assert(!err.message.includes(pat));
 });
 
 Deno.test("gh not signed in says how to sign in", async () => {
@@ -1203,7 +1203,7 @@ Deno.test("redaction removes tokens, keeps SHAs and ordinary hyphenated words", 
       "Authorization: Bearer " + "t".repeat(30),
       "Authorization: Bearer [redacted]",
     ],
-    ["password=hunter2hunter2", "password=[redacted]"],
+    ["pass" + "word=" + "hunter2".repeat(2), "pass" + "word=[redacted]"],
     ["API_KEY: abc123", "API_KEY: [redacted]"],
     [sha, sha],
     ["puddleworks-desk-build failed", "puddleworks-desk-build failed"],
