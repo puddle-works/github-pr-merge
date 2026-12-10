@@ -15,6 +15,18 @@ Your builder will give you a one-line command to run it. It asks for the values 
 | The head commit SHAs you reviewed, comma-separated in pull request order; a pull request whose head differs is not merged. | string | empty |
 | With merge only: how long to wait for pending checks, including those a retarget starts. | integer | `30` |
 
+**What it changes:** nothing, unless `merge` is on. With `merge` it may retarget
+a stacked pull request to the default branch (only when its base branch was
+merged into the default branch) and merge pull requests with
+`gh pr merge --match-head-commit`, so a newer push is never merged unseen. It
+never force-pushes, never uses `--admin`, never deletes branches, and never
+merges a pull request whose checks failed, are still running, were all skipped,
+or that has none. It uses a merge commit unless the repository allows only
+squash or rebase.
+
+It reaches GitHub only through the `gh` CLI, signed in as you (`gh auth
+login`), and records no token.
+
 **You get:** One item per pull request: its check counts, each failing job with its name, link and log tail, head commit, mergeability, review decision, base branch and whether it has merged or been deleted, whether it is ready and why not, what was done (none, retargeted, merged, stopped, not reached) with the merge commit read back, and a one-line text.
 
 ## For the builder
@@ -36,18 +48,38 @@ swamp model create @puddleworks/github-pr-merge github-pr-merge-model \
   --global-arg allowedOwners=<allowedOwners>
 ```
 
-Run it:
+Run it (a report; nothing changes):
 
 ```bash
 swamp workflow run @puddleworks/github-pr-merge --input repo=<repo> --input number=<number>
 ```
+
+Merge a train in order, stopping at the first that is not ready:
+
+```bash
+swamp workflow run @puddleworks/github-pr-merge --input repo=<repo> --input number=<first> \
+  --input train=<second>,<third> --input merge=true --input waitMinutes=30
+```
+
+`waitMinutes` (0 to 180) is one deadline for the whole run, not one per pull
+request. A retarget usually starts no new checks (GitHub Actions'
+`pull_request` trigger runs on opened, synchronize and reopened by default), so
+after one poll the checks that ran against the old base are judged.
+
+The recipe ("is PR 159 in puddle-works/puddleworks-factory ready to merge") and
+the workflow share the model instance `github-pr-merge-model`, and swamp runs
+one method on an instance at a time. While a merge run waits for checks, a
+report waits too and may time out. To keep reports quick, run merges on a
+second instance (`swamp model create @puddleworks/github-pr-merge
+github-pr-merge-merges --global-arg allowedOwners=…`, then
+`swamp model method run github-pr-merge-merges run --input …`).
 
 Test it:
 
 ```bash
 DENO=$(swamp doctor extensions --json | jq -r '.denoPath')
 $DENO check extensions/models/github_pr_merge.ts
-$DENO test extensions/models/github_pr_merge_test.ts
+$DENO test --allow-read --allow-write --allow-run --allow-env extensions/models/
 ```
 
 CI (`.github/workflows/ci.yml`) runs the tests and a publish dry run. The
