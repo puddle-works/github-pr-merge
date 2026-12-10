@@ -1,0 +1,16 @@
+{"extension":"@puddleworks/github-pr-merge","version":"2026.12.10.1","reviewedAt":"2026-12-10T18:21:08Z","dimensions":[
+{"id":"credentials-secrets","verdict":"pass","note":"Carried from round 1. The new test secrets are built from parts. logTail still runs redact() last."},
+{"id":"logging-quality","verdict":"pass","note":"M1 fixed. logTail removes CSI codes, then OSC sequences (ended by BEL or ST), then every C0/C1 control byte except tab. Checked: OSC 52, OSC 0, OSC 8, ST-ended, unterminated, C1 0x9d, private CSI and DCS leave no control byte. A leftover printable fragment such as '[?25l' is harmless. Tested by 'logTail removes OSC sequences and other control bytes a CI log may hold'."},
+{"id":"error-handling","verdict":"pass","note":"M2 fixed. mergeTrain wraps train(). After the first write, an error is rethrown with what was done so far ('PR n retargeted ...', 'merge requested at X (not yet read back)', 'merged (merge commit Y)'), then 'Then: <message>'. Messages stay redacted. Low N1: the record holds one entry per PR, so 'merged' replaces 'retargeted'. Low N2: 'merge requested' is not updated when GitHub refuses the merge."},
+{"id":"testing-completeness","verdict":"pass","note":"80 tests pass at the commit. There are new tests for OSC and control bytes and for a gh failure after a merge in a train. The N1 and N2 cases are not tested."},
+{"id":"idempotency-resilience","verdict":"pass","note":"Carried from round 1. Unchanged: a rerun skips merged PRs. The mid-train error now says what was done."},
+{"id":"api-contracts","verdict":"pass","note":"Carried from round 1. The inputs, setting, item schema and workflows are unchanged."},
+{"id":"resource-management","verdict":"pass","note":"Carried from round 1."},
+{"id":"published-surface-hygiene","verdict":"pass","note":"Carried from round 1. The manifest is unchanged. The quality evidence for this commit passed (B, 87%), with the deno-command warning accepted inline."},
+{"id":"schema-strictness","verdict":"pass","note":"Carried from round 1."},
+{"id":"lifetime-gc","verdict":"pass","note":"Carried from round 1."},
+{"id":"crud-completeness","verdict":"na","note":"Carried from round 1: a single run method writes one result."},
+{"id":"preflight-checks","verdict":"pass","note":"Carried from round 1."},
+{"id":"instance-names","verdict":"pass","note":"Carried from round 1."},
+{"id":"data-access","verdict":"na","note":"Carried from round 1."},
+{"id":"version-upgrades","verdict":"pass","note":"Carried from round 1. The version is still 2026.12.10.1."}]}
