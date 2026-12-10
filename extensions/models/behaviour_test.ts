@@ -196,7 +196,7 @@ Deno.test("AC1: an open PR with a failing job reports the job's name, link and r
   const f = fake([
     ...repoRoutes(),
     prRoute(7, () => openPr({ statusCheckRollup: rollup })),
-    [/^api repos\/puddle-works\/demo\/actions\/jobs\/\d+\/logs$/, () => log],
+    [/^api (--allow-escape-sequences )?repos\/puddle-works\/demo\/actions\/jobs\/\d+\/logs$/, () => log],
   ]);
   const [it] = await run(args(), SETTINGS, f.deps);
   assertEquals(it.ready, false);
@@ -1317,3 +1317,34 @@ Deno.test("the main workflow's time limit is above the longest wait", () => {
 
 // Keep the type import used.
 export type { Item };
+
+Deno.test("AC1: a log with terminal escape sequences is fetched, and an older gh without the flag still works", async () => {
+  const rollup = [passing("a"), { ...passing("b"), conclusion: "FAILURE" }];
+  const escLog =
+    "2026-12-01T10:00:00.0Z \x1b[31mERROR: set the secrets\x1b[0m\n";
+  const newer = fake([
+    ...repoRoutes(),
+    prRoute(7, () => openPr({ statusCheckRollup: rollup })),
+    [/^api --allow-escape-sequences repos\/.*\/logs$/, () => escLog],
+    [
+      /^api repos\/.*\/logs$/,
+      () =>
+        fail(
+          "the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway",
+        ),
+    ],
+  ]);
+  const [a] = await run(args(), SETTINGS, newer.deps);
+  assertEquals(a.failingJobs[0].logTail, "ERROR: set the secrets");
+  const older = fake([
+    ...repoRoutes(),
+    prRoute(7, () => openPr({ statusCheckRollup: rollup })),
+    [
+      /^api --allow-escape-sequences /,
+      () => fail("unknown flag: --allow-escape-sequences"),
+    ],
+    [/^api repos\/.*\/logs$/, () => "plain log line\n"],
+  ]);
+  const [b] = await run(args(), SETTINGS, older.deps);
+  assertEquals(b.failingJobs[0].logTail, "plain log line");
+});

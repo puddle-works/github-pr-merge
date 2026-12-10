@@ -172,6 +172,9 @@ runs it to time it. Otherwise readiness doesn't run it, so time it yourself on
 something safe.
 
 Whoever installs it needs the model instance `github-pr-merge-model` with its settings set.
+The recipe and the workflow share that instance, and swamp runs one method on
+an instance at a time: while a merge run waits for checks, a report waits too
+and may time out. README says how to run merges on a second instance.
 A collective other than `@puddleworks` also needs an `allow:` entry in their
 `puddlerouter.yaml`.
 

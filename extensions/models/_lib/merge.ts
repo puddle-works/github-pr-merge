@@ -298,10 +298,16 @@ class Run {
       if (limit <= 0) {
         return { name: f.name, url: f.url, logTail: "log not available" };
       }
-      const r = await this.deps.gh(
-        ["api", `repos/${this.repo}/actions/jobs/${f.jobId}/logs`],
+      const path = `repos/${this.repo}/actions/jobs/${f.jobId}/logs`;
+      // gh refuses a log with terminal escape sequences unless told; an older
+      // gh doesn't know the flag, so try once without it.
+      let r = await this.deps.gh(
+        ["api", "--allow-escape-sequences", path],
         { timeoutMs: limit },
       );
+      if (r.code !== 0 && /unknown flag/i.test(r.stderr)) {
+        r = await this.deps.gh(["api", path], { timeoutMs: limit });
+      }
       if (r.code !== 0) {
         return { name: f.name, url: f.url, logTail: "log not available" };
       }
