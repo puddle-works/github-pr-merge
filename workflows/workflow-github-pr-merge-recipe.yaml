@@ -5,7 +5,7 @@ version: 1
 tags:
   maxReruns: "3"
   maxWallClock: "1m"
-  puddlerouterRecipe: '{"id":"github-pr-merge","extension":"@puddleworks/github-pr-merge","pattern":"^is PR (\\d{1,6}) in ([\\w.-]+/[\\w.-]+) ready to merge(?: ?[?.!]+)?$","dataName":"result","inputs":{"number":{"capture":1,"as":"int"},"repo":{"capture":2,"as":"repo"}},"each":{"path":"items","line":"{TODO_field_of_each_item}"},"template":"One item per pull request: its check counts, each failing job with its name, link and log tail, head commit, mergeability, review decision, base branch and whether it has merged or been deleted, whether it is ready and why not, what was done (none, retargeted, merged, stopped, not reached) with the merge commit read back, and a one-line text.\n{lines}","empty":"No checks have run on this pull request.","source":{"url":"http://127.0.0.1:3002/requests/be84d450-0c49-4f61-a616-6e5b01053b9b","version":1}}'
+  puddlerouterRecipe: '{"id":"github-pr-merge","extension":"@puddleworks/github-pr-merge","pattern":"^is PR (\\d{1,6}) in ([\\w.-]+/[\\w.-]+) ready to merge(?: ?[?.!]+)?$","dataName":"result","inputs":{"number":{"capture":1,"as":"int"},"repo":{"capture":2,"as":"repo"}},"each":{"path":"items","line":"{text}{logTails}"},"template":"{lines}","empty":"No checks have run on this pull request.","source":{"url":"http://127.0.0.1:3002/requests/be84d450-0c49-4f61-a616-6e5b01053b9b","version":1}}'
 
 inputs:
   type: object

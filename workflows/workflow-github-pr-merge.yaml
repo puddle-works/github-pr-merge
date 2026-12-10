@@ -5,7 +5,7 @@ version: 1
 tags:
   puddle: "true"
   maxReruns: "5"
-  maxWallClock: "30m"
+  maxWallClock: "4h"
 
 inputs:
   type: object
