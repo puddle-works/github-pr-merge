@@ -1,0 +1,40 @@
+id: 4f92b9c4-c12b-43e3-b84b-a2daf6d3cf34
+name: "@puddleworks/github-pr-merge-recipe"
+description: "Answer the phrases agreed for github-pr-merge."
+version: 1
+tags:
+  maxReruns: "3"
+  maxWallClock: "1m"
+  puddlerouterRecipe: '{"id":"github-pr-merge","extension":"@puddleworks/github-pr-merge","pattern":"^is PR (\\d{1,6}) in ([\\w.-]+/[\\w.-]+) ready to merge(?: ?[?.!]+)?$","dataName":"result","inputs":{"number":{"capture":1,"as":"int"},"repo":{"capture":2,"as":"repo"}},"each":{"path":"items","line":"{text}{logTails}"},"template":"{lines}","empty":"No checks have run on this pull request.","source":{"url":"http://127.0.0.1:3002/requests/be84d450-0c49-4f61-a616-6e5b01053b9b","version":1}}'
+
+inputs:
+  type: object
+  properties:
+    repo:
+      type: string
+      description: "The repository, as owner/name."
+    number:
+      type: integer
+      description: "The pull request number."
+  required:
+    - repo
+    - number
+
+jobs:
+  - name: main
+    description: "Run github-pr-merge once for a phrase agreed for it."
+    dependsOn: []
+    weight: 0
+    steps:
+      - name: run
+        description: "One item per pull request: its check counts, each failing job with its name, link and log tail, head commit, mergeability, review decision, base branch and whether it has merged or been deleted, whether it is ready and why not, what was done (none, retargeted, merged, stopped, not reached) with the merge commit read back, and a one-line text."
+        dependsOn: []
+        weight: 0
+        allowFailure: false
+        task:
+          type: model_method
+          modelIdOrName: github-pr-merge-model
+          methodName: run
+          inputs:
+            repo: ${{ inputs.repo }}
+            number: ${{ inputs.number }}

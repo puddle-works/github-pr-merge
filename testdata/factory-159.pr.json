@@ -1,0 +1,26 @@
+{
+  "baseRefName": "main",
+  "headRefName": "fix/147-test-permissions",
+  "headRefOid": "dba066c36cd8464b897dfaf4f438e753923555dd",
+  "isDraft": false,
+  "mergeCommit": { "oid": "7d07bc0e06327cf56fcfac2d040c08701edb36d8" },
+  "mergeStateStatus": "UNKNOWN",
+  "mergeable": "UNKNOWN",
+  "number": 159,
+  "reviewDecision": "",
+  "state": "MERGED",
+  "statusCheckRollup": [
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-11-16T14:44:45Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/puddle-works/puddleworks-factory/actions/runs/43888434073/job/133372783527",
+      "name": "check",
+      "startedAt": "2026-11-16T14:41:49Z",
+      "status": "COMPLETED",
+      "workflowName": "ci"
+    }
+  ],
+  "title": "Read test permissions only from ci.yml's deno test command (#147)",
+  "url": "https://github.com/puddle-works/puddleworks-factory/pull/159"
+}

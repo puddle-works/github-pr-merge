@@ -1,12 +1,19 @@
 manifestVersion: 1
-name: "@puddleworks/puddle-template"
-version: "2026.10.26.1"
-description: "Placeholder extension from the puddle template. Replaced by the puddle's own."
+name: "@puddleworks/github-pr-merge"
+version: "2026.12.10.1"
+description: "Report whether a GitHub pull request is ready to merge and, only when asked, retarget a stacked one and merge it pinned to its head commit, alone or as an ordered train."
+repository: "https://github.com/puddle-works/github-pr-merge"
+license: MIT
 visibility: private
+labels:
+  - puddlerouter-recipe
+  - effects-read
 additionalFiles:
   - README.md
   - LICENSE
+  - github-pr-merge.app-definition.json
 models:
-  - example.ts
+  - github_pr_merge.ts
 workflows:
-  - workflow-example.yaml
+  - workflow-github-pr-merge.yaml
+  - workflow-github-pr-merge-recipe.yaml

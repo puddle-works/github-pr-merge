@@ -1,0 +1,146 @@
+{
+  "baseRefName": "main",
+  "headRefName": "feature/falsifier-fail-closed",
+  "headRefOid": "a1168fbf795a0ba2e952b17216d15db2fef1c3a3",
+  "isDraft": false,
+  "mergeCommit": { "oid": "5c3b77484aa5e26dd5a7b2d573b99a8fbd1581f7" },
+  "mergeStateStatus": "UNKNOWN",
+  "mergeable": "UNKNOWN",
+  "number": 102,
+  "reviewDecision": "",
+  "state": "MERGED",
+  "statusCheckRollup": [
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-11-23T08:58:01Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/mesgme/rave-swamp/actions/runs/45142819928/job/137584738407",
+      "name": "tamper-check",
+      "startedAt": "2026-11-23T08:57:40Z",
+      "status": "COMPLETED",
+      "workflowName": "rave tamper check"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-11-23T08:57:50Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/mesgme/rave-swamp/actions/runs/45142819667/job/137584738273",
+      "name": "secrets",
+      "startedAt": "2026-11-23T08:57:40Z",
+      "status": "COMPLETED",
+      "workflowName": "validate"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-11-23T08:57:48Z",
+      "conclusion": "FAILURE",
+      "detailsUrl": "https://github.com/mesgme/rave-swamp/actions/runs/45142819667/job/137584738088",
+      "name": "cve-scan",
+      "startedAt": "2026-11-23T08:57:40Z",
+      "status": "COMPLETED",
+      "workflowName": "validate"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-11-23T08:57:56Z",
+      "conclusion": "FAILURE",
+      "detailsUrl": "https://github.com/mesgme/rave-swamp/actions/runs/45142819667/job/137584738082",
+      "name": "swamp-models",
+      "startedAt": "2026-11-23T08:57:40Z",
+      "status": "COMPLETED",
+      "workflowName": "validate"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-11-23T08:57:51Z",
+      "conclusion": "FAILURE",
+      "detailsUrl": "https://github.com/mesgme/rave-swamp/actions/runs/45142819667/job/137584737993",
+      "name": "swamp-workflows",
+      "startedAt": "2026-11-23T08:57:40Z",
+      "status": "COMPLETED",
+      "workflowName": "validate"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-11-23T08:57:50Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/mesgme/rave-swamp/actions/runs/45142819667/job/137584738066",
+      "name": "lock-file",
+      "startedAt": "2026-11-23T08:57:40Z",
+      "status": "COMPLETED",
+      "workflowName": "validate"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-11-23T08:57:56Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/mesgme/rave-swamp/actions/runs/45142819667/job/137584738174",
+      "name": "npm-pins",
+      "startedAt": "2026-11-23T08:57:51Z",
+      "status": "COMPLETED",
+      "workflowName": "validate"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-11-23T08:57:51Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/mesgme/rave-swamp/actions/runs/45142819667/job/137584737567",
+      "name": "compile",
+      "startedAt": "2026-11-23T08:57:41Z",
+      "status": "COMPLETED",
+      "workflowName": "validate"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-11-23T08:57:47Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/mesgme/rave-swamp/actions/runs/45142819667/job/137584738482",
+      "name": "lint",
+      "startedAt": "2026-11-23T08:57:40Z",
+      "status": "COMPLETED",
+      "workflowName": "validate"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-11-23T08:57:53Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/mesgme/rave-swamp/actions/runs/45142819667/job/137584740418",
+      "name": "unit-tests",
+      "startedAt": "2026-11-23T08:57:40Z",
+      "status": "COMPLETED",
+      "workflowName": "validate"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-11-23T08:57:50Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/mesgme/rave-swamp/actions/runs/45142819667/job/137584738100",
+      "name": "coverage",
+      "startedAt": "2026-11-23T08:57:40Z",
+      "status": "COMPLETED",
+      "workflowName": "validate"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-11-23T08:57:55Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/mesgme/rave-swamp/actions/runs/45142819667/job/137584738058",
+      "name": "dashboard-tests",
+      "startedAt": "2026-11-23T08:57:41Z",
+      "status": "COMPLETED",
+      "workflowName": "validate"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-11-23T08:57:46Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/mesgme/rave-swamp/actions/runs/45142819667/job/137584738052",
+      "name": "actions-sha-pinned",
+      "startedAt": "2026-11-23T08:57:40Z",
+      "status": "COMPLETED",
+      "workflowName": "validate"
+    }
+  ],
+  "title": "Fail closed when evidence cannot be checked",
+  "url": "https://github.com/mesgme/rave-swamp/pull/102"
+}

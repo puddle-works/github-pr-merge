@@ -1,0 +1,117 @@
+{
+  "format": "puddleworks.dev/outcome-spec/v1",
+  "request": {
+    "id": "be84d450-0c49-4f61-a616-6e5b01053b9b",
+    "title": "Guarded GitHub PR merge with CI diagnosis and stack handling",
+    "initialDescription": "Waits for and diagnoses PR checks, checks the head SHA and mergeability, and merges pinned to head, alone or as an ordered train. It can also find stacked PRs whose base has merged or been deleted and retarget them first.\n\nDredge found this in 16 agent sessions (Amp and Claude Code) and suggests a behavior named @puddleworks/github-pr-merge. Scores out of 10: swampability 7.9, fun 4.8, enterprisiness 7.2. CI gating, stack-base checks and the guarded merge are options of a single merge-a-PR action..\n\nAmp (18):\n- https://ampcode.com/threads/T-01a1d12e-9242-7530-b277-c6e04ad19f80\n- https://ampcode.com/threads/T-01a1d662-e518-701e-b7da-53eb92b18931\n- https://ampcode.com/threads/T-01a20297-14d2-7560-b730-3bb95cf440e3\n- https://ampcode.com/threads/T-01a1e4be-112d-72dd-857c-606d7eede8d6\n- https://ampcode.com/threads/T-01a20e9e-09da-71a9-8716-2062d268acd0\n- https://ampcode.com/threads/T-01a204a4-c427-73c5-9768-a3960a7d96b3\n- https://ampcode.com/threads/T-01a1c019-15c8-76e8-a1f7-ad29fc9c3514\n- https://ampcode.com/threads/T-01a1cbad-df02-75c6-ad25-2e120a852eeb\n- https://ampcode.com/threads/T-01a1bfcb-fd14-7158-9e2d-c10828d61a42\n- https://ampcode.com/threads/T-01a1bfcb-fd14-7158-9e2d-c10828d61a42\n- https://ampcode.com/threads/T-01a20215-b423-7593-851d-694180f13975\n- https://ampcode.com/threads/T-01a1c0da-0981-76c2-bdcc-79e98820dd90\n- https://ampcode.com/threads/T-01a1c0da-0981-76c2-bdcc-79e98820dd90\n- https://ampcode.com/threads/T-01a1cb54-707d-75bc-b11e-ad18d1c64407\n- https://ampcode.com/threads/T-01a204a4-c427-73c5-9768-a3960a7d96b3\n- https://ampcode.com/threads/T-01a1bba4-1968-711b-b621-8b50efc0b816\n- https://ampcode.com/threads/T-01a22152-8d2f-7373-848c-205c273ed063\n- https://ampcode.com/threads/T-01a1bba4-1968-711b-b621-8b50efc0b816\nClaude Code (3):\n- file://~/.claude/projects/-Users-mellens-dev-puddleworks-factory/e69b8b8c-0730-48cf-ad93-09fcb3e0c40d.jsonl\n- file://~/.claude/projects/-Users-mellens-orca-workspaces-puddle-adr-004-point-new-puddle-draft-build-and-start-d/4a4673ca-dd13-436f-b43a-26066e81463b.jsonl\n- file://~/.claude/projects/-Users-mellens-orca-workspaces-puddle-adr-004-point-new-puddle-draft-build-and-start-d/4a4673ca-dd13-436f-b43a-26066e81463b.jsonl",
+    "currentProcess": "Done by hand in Amp and Claude Code sessions today. Commands seen:\n- github_repo_ci_status {\"commitSHA\":\"7d07bc0e06327cf56fcfac2d040c08701edb36d8\",\"repository\":\"puddle-works/puddleworks-factory\"}\n- gh pr merge --match-head-commit 0db4e25\n- gh pr view 159 -R puddle-works/puddleworks-factory --json state,mergeable,mergeStateStatus,headRefOid,baseRefName,reviewDecision,statusCheckRollup\n- git merge --no-edit origin/main\n- git push origin fix/147-test-permissions\n- gh pr checks 159 -R puddle-works/puddleworks-factory --watch --interval 20\n- gh pr view 159 -R puddle-works/puddleworks-factory --json mergeable,mergeStateStatus,headRefOid,baseRefOid\n- gh pr merge 159 -R puddle-works/puddleworks-factory --merge --match-head-commit dba066c36cd8464b897dfaf4f438e753923555dd\n- gh pr view 72 -R $R --json headRefOid,state,mergeable,mergeStateStatus,statusCheckRollup\n- gh pr merge 72 -R $R --merge --match-head-commit 4564e0b4980e0db3be6c3d4b5de7e35b7d62a52e\n- gh issue view 44 -R $R --json state,stateReason,closedByPullRequestsReferences\n- gh api \"repos/$R/contents/$P?ref=main\" --jq '\"\\(.path) \\(.size) bytes \\(.sha[0:7])\"'\n- read_github_issue {\"number\":159,\"repository\":\"puddle-works/puddleworks-factory\"}\n- read_github_issue {\"number\":39,\"repository\":\"puddle-works/puddleworks-distribution\"}\n- gh pr merge --match-head-commit (run by worker threads, as reported)\n- gh pr view 53 --json state,mergeable,mergeStateStatus,headRefOid -q '.'; gh pr checks 53 2>&1 | tail -5\n- gh pr merge 53 --merge --match-head-commit 0db4e25cc2a86d8b6d4236002f0711c726631680\n- git rev-parse origin/main^{tree}; git rev-parse 0db4e25^{tree}; git diff --stat 0db4e25 origin/main\n- gh pr merge 52 --merge 2>&1 | tail -3; gh pr view 52 --json state,mergeCommit -q '.state + \" \" + .mergeCommit.oid'\n- gh pr view 102 -R mesgme/rave-swamp --json headRefOid,state,mergeable,mergeStateStatus,reviewDecision --jq .",
+    "url": "http://127.0.0.1:3002/requests/be84d450-0c49-4f61-a616-6e5b01053b9b"
+  },
+  "specification": {
+    "version": 1,
+    "problemStatement": "To merge a GitHub pull request safely, I check by hand that its checks have passed (watching gh pr checks, or diagnosing the failing job), that its head commit is the one I reviewed and that it is mergeable, then merge with --match-head-commit. With stacked pull requests I also have to notice when a base branch has merged or been deleted and retarget the next PR first, and merge a train of PRs in order.",
+    "desiredOutcome": "A swamp behavior, @puddleworks/github-pr-merge, that for one pull request reports whether it is ready to merge (checks, failing jobs, head commit, mergeability, review decision and whether its base has merged or been deleted), and, only when asked to, retargets a stacked PR and merges it pinned to its head commit, alone or as an ordered train. A recipe answers \"is PR 159 in puddle-works/puddleworks-factory ready to merge\" without calling a model.",
+    "scope": {
+      "in": [
+        "One pull request in a puddle-works/* or mesgme/* repository, or an ordered list of them for a train",
+        "Check state from the status check rollup, with the name and log tail of each failing job",
+        "Head commit SHA, mergeable and mergeStateStatus, review decision and base branch",
+        "Stacked PRs whose base branch has merged or been deleted",
+        "On an explicit merge input: retargeting a stacked PR to the default branch when its base has gone, waiting for checks, and merging with the head commit pinned; for a train, each in order, stopping at the first that is not ready",
+        "After merging, the merge commit read back"
+      ],
+      "out": [
+        "Squash or rebase merges unless the repository allows only those; the default is a merge commit",
+        "Fixing failing checks or pushing to the PR branch",
+        "Deleting branches after merging",
+        "Whether an issue is done (#31)"
+      ]
+    },
+    "constraints": [
+      "The recipe never merges or retargets a pull request; it only reports readiness",
+      "Merging happens only when the merge input is given, and always with the head commit pinned so a newer push is never merged unseen",
+      "It never force-pushes, bypasses branch protection or merges a PR whose checks failed",
+      "Answered without calling any model",
+      "No token value is ever recorded"
+    ],
+    "assumptions": [
+      "The gh CLI is installed and signed in with permission to merge in puddle-works and mesgme repositories"
+    ],
+    "acceptanceCriteria": [
+      {
+        "id": "AC1",
+        "text": "Asked \"is PR 159 in puddle-works/puddleworks-factory ready to merge\", it answers the PR's check state, any failing jobs with their log tail, head commit, mergeability, review decision and whether its base has merged or been deleted, and a verdict"
+      },
+      {
+        "id": "AC2",
+        "text": "Asked \"is PR 102 in mesgme/rave-swamp ready to merge\", it answers the same for that PR"
+      },
+      {
+        "id": "AC3",
+        "text": "When the PR has no checks, the answer includes \"No checks have run on this pull request.\""
+      },
+      {
+        "id": "AC4",
+        "text": "Run with the merge input, it merges only if checks passed and the head commit still matches, using --match-head-commit, and reports the merge commit read back"
+      },
+      {
+        "id": "AC5",
+        "text": "For a train, it merges in the given order and stops at the first PR that is not ready, naming it and why"
+      },
+      {
+        "id": "AC6",
+        "text": "Without the merge input it changes no pull request"
+      }
+    ],
+    "recipe": {
+      "examples": [
+        {
+          "phrase": "is PR 159 in puddle-works/puddleworks-factory ready to merge",
+          "answer": "PR 159's checks, failing jobs, head commit, mergeability, review decision and base state, and whether it is ready to merge."
+        },
+        {
+          "phrase": "is PR 102 in mesgme/rave-swamp ready to merge",
+          "answer": "PR 102's checks, failing jobs, head commit, mergeability, review decision and base state, and whether it is ready to merge."
+        }
+      ],
+      "pieces": [
+        {
+          "name": "number",
+          "shape": "int"
+        },
+        {
+          "name": "repo",
+          "shape": "repo"
+        }
+      ],
+      "whenEmpty": "No checks have run on this pull request.",
+      "candidateExtensions": [
+        "@puddleworks/puddlerouter-recipes-github"
+      ]
+    },
+    "effects": {
+      "kind": "write",
+      "changes": [
+        "Retargets a stacked pull request to the default branch when its base has merged or been deleted, only when the merge input is given",
+        "Merges pull requests pinned to their head commit, only when the merge input is given"
+      ]
+    }
+  },
+  "agreement": {
+    "agreedBy": {
+      "name": "Mark Ellens",
+      "email": ""
+    },
+    "agreedAt": "2026-11-30T17:55:47.903Z",
+    "specHash": "d917904ef219451eb13492013360d935f384f1addc245be259e70d78c5f6178e"
+  },
+  "participants": [
+    {
+      "role": "outcome_owner",
+      "name": "Mark Ellens",
+      "email": ""
+    }
+  ],
+  "openQuestions": [],
+  "exportedAt": "2026-12-10T15:57:10.853Z"
+}

@@ -1,0 +1,9 @@
+type: '@puddleworks/github-pr-merge'
+typeVersion: 2026.12.10.1
+id: 9f2eedff-641a-490a-8130-682fcc616f67
+name: github-pr-merge-model
+version: 1
+tags: {}
+globalArguments:
+  allowedOwners: 'puddle-works,mesgme'
+methods: {}

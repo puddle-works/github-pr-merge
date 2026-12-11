@@ -1,0 +1,60 @@
+id: 5c78f51f-b828-4667-96c1-5176e0fa9f86
+name: "@puddleworks/github-pr-merge"
+description: "Report whether a GitHub pull request is ready to merge and, only when asked, retarget a stacked one and merge it pinned to its head commit, alone or as an ordered train."
+version: 1
+tags:
+  puddle: "true"
+  maxReruns: "5"
+  maxWallClock: "4h"
+
+inputs:
+  type: object
+  properties:
+    repo:
+      type: string
+      description: "The repository, as owner/name."
+    number:
+      type: integer
+      description: "The pull request number."
+    merge:
+      type: boolean
+      description: "Retarget a stacked pull request whose base has gone, wait for checks and merge with the head commit pinned. Off, it only reports."
+      default: false
+    train:
+      type: string
+      description: "More pull request numbers in the same repository, comma-separated, merged in order after number."
+      default: ""
+    expectedHeads:
+      type: string
+      description: "The head commit SHAs you reviewed, comma-separated in pull request order; a pull request whose head differs is not merged."
+      default: ""
+    waitMinutes:
+      type: integer
+      description: "With merge only: how long to wait for pending checks, including those a retarget starts."
+      default: 30
+  required:
+    - repo
+    - number
+
+jobs:
+  - name: main
+    description: "Run github-pr-merge once with the user's inputs."
+    dependsOn: []
+    weight: 0
+    steps:
+      - name: run
+        description: "One item per pull request: its check counts, each failing job with its name, link and log tail, head commit, mergeability, review decision, base branch and whether it has merged or been deleted, whether it is ready and why not, what was done (none, retargeted, merged, stopped, not reached) with the merge commit read back, and a one-line text."
+        dependsOn: []
+        weight: 0
+        allowFailure: false
+        task:
+          type: model_method
+          modelIdOrName: github-pr-merge-model
+          methodName: run
+          inputs:
+            repo: ${{ inputs.repo }}
+            number: ${{ inputs.number }}
+            merge: ${{ inputs.merge }}
+            train: ${{ inputs.train }}
+            expectedHeads: ${{ inputs.expectedHeads }}
+            waitMinutes: ${{ inputs.waitMinutes }}
