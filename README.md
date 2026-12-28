@@ -62,11 +62,13 @@ are counted in UTF-16 code units, so most emoji count as two or more:
   word may stand at most 40 characters, each a letter from A to Z, a digit, `_`
   or `-`. A value that starts with `-` is taken for the next option.
 - The word after `Bearer`, `Basic` or `token` in an `Authorization:` header,
-  unless that word starts with a quote. The header may be written with `=`, and
-  with quotes of its own, as in `"Authorization": "Bearer x"`. A name that ends
-  in `Authorization`, as `Proxy-Authorization` does, counts too. Elsewhere the
-  word has to start with 20 letters, digits or signs of `._~+/=-`, or, after
-  `Bearer` or `Basic`, be 8 characters or longer with a digit or `=` in it.
+  unless that word starts with a quote. Another rule here can still replace what
+  is in the quotes: `Authorization: Bearer "token=x"` loses its `x`. The header
+  may be written with `=`, and with quotes of its own, as in
+  `"Authorization": "Bearer x"`. A name that ends in `Authorization`, as
+  `Proxy-Authorization` does, counts too. Elsewhere the word has to start with
+  20 letters, digits or signs of `._~+/=-`, or, after `Bearer` or `Basic`, be 8
+  characters or longer with a digit or `=` in it.
 - In a web address with a plain `://`, what stands between that and the last
   `@`, such as a user name and password: at most 500 characters, without a `/`
   or a space. The `@` itself isn't counted. If there are more, an earlier `@`
@@ -79,7 +81,8 @@ after an even number (two, four, …) it does. Only a value after a name or an
 option can start with a quote.
 
 **Everything else stays readable, secret or not.** These are examples, not a
-full list:
+full list. A rule above can still replace the secret in one of them, such as a
+GitHub token after `pass:`.
 
 - No sign after the name: `password x`, "the password is x", a row of a table,
   `<password>x</password>`, `password -> x` or `password%3Dx`. The same goes for

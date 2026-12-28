@@ -54,14 +54,15 @@ as `sk-…-password` looked like a token itself.
   may stand at most 40 characters, each a letter from A to Z, a digit, `_` or
   `-`.
 - After `Bearer`, `Basic` or `token` in an `Authorization` header, a word is
-  replaced, however short, unless it starts with a quote: a value in quotes
-  stays there. The header is found as a name is: the word may have something
-  before it, as in `Proxy-Authorization`, and `=` counts as `:` does. The
-  header's own quotes may stand before the `:` and before the `Bearer`.
-  Elsewhere it must start with 20 letters, digits or signs of `._~+/=-`, or,
-  after `Bearer` or `Basic`, have 8 characters with a digit or `=` among them.
-  flaky-test-finder takes any word of 8, but here a title such as "Basic
-  authentication support" would lose one.
+  replaced, however short, unless it starts with a quote. That exception is to
+  this rule only: another rule can still replace what is in the quotes, as in
+  `Authorization: Bearer "token=x"`, which loses its `x`. The header is found as
+  a name is: the word may have something before it, as in `Proxy-Authorization`,
+  and `=` counts as `:` does. The header's own quotes may stand before the `:`
+  and before the `Bearer`. Elsewhere it must start with 20 letters, digits or
+  signs of `._~+/=-`, or, after `Bearer` or `Basic`, have 8 characters with a
+  digit or `=` among them. flaky-test-finder takes any word of 8, but here a
+  title such as "Basic authentication support" would lose one.
 - What a web address has before its host is replaced, up to the last `@` before
   a slash or space, or up to a value that was already replaced, whichever comes
   later. At most 500 characters may stand between the `://` and that `@` or
@@ -85,7 +86,7 @@ texts were run through both versions to check that.
 
 Only what the decision above names is hidden, and only up to where its value
 ends. Everything else stays readable, as it did in 2026.12.10.1. So a secret
-stays when:
+stays in these cases, unless another rule above matches it:
 
 - no `:` or `=` follows its name, a quote and spaces aside: `password x`, a row
   of a table, a line of `.netrc`, an XML element, `->`, a percent-encoded `=`,
