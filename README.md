@@ -56,16 +56,17 @@ are counted in UTF-16 code units, so most emoji count as two or more:
   `DB_PASSWORD` does; capitals don't matter. Only a quote and then spaces may
   stand between the name and the sign. The value is the first word after the
   sign, also when it is on a later line. If that word is `Bearer` or `Basic`,
-  the next one on its line goes too.
+  the next one on its line goes too, unless it starts with a quote.
 - The value after an option whose name ends in one of those words, such as
   `--db-password`, and a space. Between the last `--` before the word and the
   word may stand at most 40 characters, each a letter from A to Z, a digit, `_`
   or `-`. A value that starts with `-` is taken for the next option.
-- The word after `Bearer`, `Basic` or `token` in an `Authorization:` header, or
-  one written with `=`, in quotes or not. A name that ends in `Authorization`,
-  as `Proxy-Authorization` does, counts too. Elsewhere the word has to start
-  with 20 letters, digits or signs of `._~+/=-`, or, after `Bearer` or `Basic`,
-  be 8 characters or longer with a digit or `=` in it.
+- The word after `Bearer`, `Basic` or `token` in an `Authorization:` header,
+  unless that word starts with a quote. The header may be written with `=`, and
+  with quotes of its own, as in `"Authorization": "Bearer x"`. A name that ends
+  in `Authorization`, as `Proxy-Authorization` does, counts too. Elsewhere the
+  word has to start with 20 letters, digits or signs of `._~+/=-`, or, after
+  `Bearer` or `Basic`, be 8 characters or longer with a digit or `=` in it.
 - In a web address with a plain `://`, what stands between that and the last
   `@`, such as a user name and password: at most 500 characters, without a `/`
   or a space. The `@` itself isn't counted. If there are more, an earlier `@`

@@ -38,9 +38,10 @@ as `sk-…-password` looked like a token itself.
   `api_key`, `api-key` or `apikey`, in capitals or not, so `DB_PASSWORD` does.
   Then a quote may come, then spaces, then `:` or `=`, then spaces, then the
   value. Tabs and line ends count as spaces, here and below. A `Bearer` or
-  `Basic` there goes together with the next word on its line. A name that goes
-  on after the word, such as `password_prod` or `token-refresh`, doesn't, as
-  before: titles such as "Fix token-refresh: handle expiry" would lose a word.
+  `Basic` there goes together with the next word on its line, unless that word
+  starts with a quote. A name that goes on after the word, such as
+  `password_prod` or `token-refresh`, doesn't, as before: titles such as "Fix
+  token-refresh: handle expiry" would lose a word.
 - A value in quotes is replaced as a whole, and the quotes stay. Before, its
   first word at most was replaced, together with a quote beside it. A quote
   right after an odd number of backslashes in a row doesn't end it; after an
@@ -52,13 +53,15 @@ as `sk-…-password` looked like a token itself.
   taken for the next option. Between the last `--` before the word and the word
   may stand at most 40 characters, each a letter from A to Z, a digit, `_` or
   `-`.
-- After `Bearer`, `Basic` or `token` in an `Authorization` header, any value is
-  replaced. The header is found as a name is: the word may have something before
-  it, as in `Proxy-Authorization`, and `=` counts as `:` does. A quote may stand
-  before the `:` and before the `Bearer`. Elsewhere it must start with 20
-  letters, digits or signs of `._~+/=-`, or, after `Bearer` or `Basic`, have 8
-  characters with a digit or `=` among them. flaky-test-finder takes any word of
-  8, but here a title such as "Basic authentication support" would lose one.
+- After `Bearer`, `Basic` or `token` in an `Authorization` header, a word is
+  replaced, however short, unless it starts with a quote: a value in quotes
+  stays there. The header is found as a name is: the word may have something
+  before it, as in `Proxy-Authorization`, and `=` counts as `:` does. The
+  header's own quotes may stand before the `:` and before the `Bearer`.
+  Elsewhere it must start with 20 letters, digits or signs of `._~+/=-`, or,
+  after `Bearer` or `Basic`, have 8 characters with a digit or `=` among them.
+  flaky-test-finder takes any word of 8, but here a title such as "Basic
+  authentication support" would lose one.
 - What a web address has before its host is replaced, up to the last `@` before
   a slash or space, or up to a value that was already replaced, whichever comes
   later. At most 500 characters may stand between the `://` and that `@` or
