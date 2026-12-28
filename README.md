@@ -56,7 +56,8 @@ all:
   if the address is written with a plain `://`.
 
 **It can't recognise every secret.** One with no such name or shape stays
-readable, such as a private key. These stay too, in whole or in part:
+readable. A private key isn't recognised and is kept. These stay too, in whole
+or in part:
 
 - After a name: a value whose name goes on after the word, as in
   `password_prod:`, or is another word, such as `pass`, `pwd`, `passphrase` or
@@ -65,8 +66,9 @@ readable, such as a private key. These stay too, in whole or in part:
   long ones. A value with something else before it, such as a bracket and a
   quote, or a comment.
 - Of the value itself: without quotes around it, what comes after the first
-  space or quote. In quotes, the lines after the first. Right after an empty
-  pair of quotes, all of it.
+  space or quote. In quotes, the lines after the first, and what is joined to
+  the closing quote, as `cd` in `"ab"cd`. Right after an empty pair of quotes,
+  all of it.
 - After an option: a value that starts with `-`, as it looks like the next
   option, and one after a longer name, such as `--password-file`.
 - After `Bearer` or `Basic`: a value in quotes, and any other way to sign in
@@ -76,8 +78,9 @@ readable, such as a private key. These stay too, in whole or in part:
   starts with `//`, has backslashes before its slashes, or is percent-encoded
   inside another address.
 
-If a name such as `token=` follows the site's name before any `/`, the site's
-name is hidden too.
+After the `://` of any web address, other text can be hidden too: up to an `@`
+or a `[redacted]` that comes within 500 characters without a `/` or a space
+before it. So the site's name goes when a name such as `token=` follows it.
 
 **Version 2026.12.10.1 could keep a password it should have hidden.** When a
 name such as `token:` came right before another name, it hid the word

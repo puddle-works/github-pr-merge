@@ -77,18 +77,21 @@ is left for a later version:
   text;
 - a YAML block value, on the line after `|` or `>`, and any value with something
   else before it, such as a bracket and a quote, a tag or a comment;
-- the lines after the first of a value in quotes, and a value right after an
-  empty pair of quotes;
+- the lines after the first of a value in quotes, what is joined to its closing
+  quote, as `cd` in `"ab"cd`, and a value right after an empty pair of quotes;
 - an option's value that starts with `-`, and one after an option whose name
   goes on after the word, such as `--password-file`;
 - a value in quotes after `Bearer` or `Basic`, and an `Authorization` header
   with anything but `Bearer`, `Basic` or `token`;
 - a value after a name outside the list above, such as `pass`, `pwd`,
-  `passphrase` or `credential`, and a private key.
+  `passphrase` or `credential`;
+- a private key, as no shape for one is in the list.
 
 A web address loses its host when a name such as `token=` follows it before any
 slash, as in `https://example.com?token=x`: nothing in the text says that what
-stands there isn't a password. After a slash, the host stays.
+stands there isn't a password. After a slash, the host stays. For the same
+reason other text goes when an `@` or a replaced value follows within 500
+characters, such as the next field of a line of JSON.
 
 Results that are already stored are not rewritten; the README says what to do
 about them.
