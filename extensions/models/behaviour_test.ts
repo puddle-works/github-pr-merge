@@ -1317,6 +1317,35 @@ Deno.test("redaction: values in quotes and after options go whole; other text st
       ["token: Bearer\thunter end", "token: [redacted] end"],
       ["Bearer\tabcdefg1 end", "Bearer\t[redacted] end"],
       [`token\n${"t".repeat(20)} end`, "token\n[redacted] end"],
+      [
+        "Authorization:\nBearer abc end",
+        "Authorization:\nBearer [redacted] end",
+      ],
+      [
+        "Authorization\t: token abc end",
+        "Authorization\t: token [redacted] end",
+      ],
+      [`token\t${"t".repeat(20)} end`, "token\t[redacted] end"],
+      ["Bearer\nabcdefg1 end", "Bearer\n[redacted] end"],
+      ["password\t:\thunter2 end", "password\t:\t[redacted] end"],
+      ["token: Bearer  hunter end", "token: [redacted] end"],
+      // A line end can be two characters, and a header's sign needs no space.
+      ["password\r\n:\r\nhunter2 end", "password\r\n:\r\n[redacted] end"],
+      ["--password\r\nhunter2 end", "--password\r\n[redacted] end"],
+      [
+        "Authorization\r\n:\r\nBearer\r\nabc end",
+        "Authorization\r\n:\r\nBearer\r\n[redacted] end",
+      ],
+      ["Authorization:Bearer abc end", "Authorization:Bearer [redacted] end"],
+      [`token\r\n${"t".repeat(20)} end`, "token\r\n[redacted] end"],
+      ["Bearer\r\nabcdefg1 end", "Bearer\r\n[redacted] end"],
+      // Every sign that counts among the 20 characters.
+      ["use token a0._~+/=-a0._~+/=-a0 end", "use token [redacted] end"],
+      // Before the word in an option: letters, digits, "_" and "-" only.
+      ["--db2_password hunter2 end", "--db2_password [redacted] end"],
+      ["--db.password hunter2 end", "--db.password hunter2 end"],
+      ["--auth:token hunter2 end", "--auth:token hunter2 end"],
+      ["--db.password=hunter2 end", "--db.password=[redacted] end"],
       // Cut off before its closing quote.
       ['--password "hunter2', '--password "[redacted]'],
       ["--secret --all", "--secret --all"],
