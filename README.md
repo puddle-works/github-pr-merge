@@ -91,9 +91,9 @@ full list:
   than 40 characters before the word, such as `--db.password x`. With `=`, as in
   `--db.password=x`, the value goes, as after any name. A later `--` starts the
   count again, so `--db.--password x` loses its value.
-- After `Bearer`, `Basic` or `token`, a value in quotes, and outside a header
-  one that the rule above doesn't take, such as a short word; and any other way
-  to sign in that an `Authorization:` header names.
+- After `Bearer` or `Basic`, or after `token` in an `Authorization:` header, a
+  value in quotes. Outside such a header, a word after them that the rule above
+  doesn't take, such as a short one. In it, any other way to sign in.
 - A web address written another way: one that starts with `//`, has backslashes
   before its slashes, or is percent-encoded inside another address.
 - A private key.

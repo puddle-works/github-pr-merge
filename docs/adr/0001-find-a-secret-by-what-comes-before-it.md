@@ -97,9 +97,9 @@ stays when:
   name. A later `--` starts the count again, so `--db.--password x` and
   `--auth:--token x` lose their value;
 - it follows an option and starts with `-`;
-- it follows `Bearer`, `Basic` or `token` in quotes, or, outside a header, as a
-  word that the rule above doesn't take, such as a short one; or its header
-  names another way to sign in;
+- it follows `Bearer` or `Basic`, or `token` in a header, in quotes, or, outside
+  a header, as a word that the rule above doesn't take, such as a short one; or
+  its header names another way to sign in;
 - it is in a web address without a plain `://`, or its password there has a
   slash or a space in it or is longer than 500 characters;
 - it is a private key, or anything else without such a name or shape.
