@@ -39,7 +39,8 @@ as `sk-…-password` looked like a token itself.
   its first word was replaced, together with the quotes. A quote after a
   backslash doesn't end it. Without a closing quote, it goes to the end of the
   line, as an apostrophe in it says nothing about where it ends.
-- A value after an option, such as `--password x`, is replaced too.
+- A value after an option, such as `--password x`, is replaced too, unless it
+  starts with `-`: then it is taken for the next option.
 - After `Bearer` or `Basic` in an `Authorization` header, any value is replaced.
   Elsewhere it must have 20 characters, or 8 with a digit or `=` among them.
   flaky-test-finder takes any word of 8, but here a title such as "Basic
@@ -64,6 +65,26 @@ value without quotes, and a word of letters only, under 20 characters, after
 whole or in part, when it holds a slash or a space or is longer than 500
 characters. A value without quotes ends at the first quote, also when it is a
 whole address: of `token=https://me:ab@cd"ef@example.com`, the end stays.
+
+These shapes stay readable as well. 2026.12.10.1 kept them too, and reading them
+would take a wider rule for what may stand between a name and its value, which
+is left for a later version:
+
+- a password in an address without a plain `://`: one that starts with `//`, has
+  escaped slashes, as JSON can write them, or is percent-encoded inside another
+  address;
+- a value after `=>`, and one whose quotes are escaped, as in JSON inside a
+  text;
+- a YAML block value, on the line after `|` or `>`, and any value with something
+  else before it, such as a bracket and a quote, a tag or a comment;
+- the lines after the first of a value in quotes, and a value right after an
+  empty pair of quotes;
+- an option's value that starts with `-`, and one after an option whose name
+  goes on after the word, such as `--password-file`;
+- a value in quotes after `Bearer` or `Basic`, and an `Authorization` header
+  with anything but `Bearer`, `Basic` or `token`;
+- a value after a name outside the list above, such as `pass`, `pwd`,
+  `passphrase` or `credential`, and a private key.
 
 A web address loses its host when a name such as `token=` follows it before any
 slash, as in `https://example.com?token=x`: nothing in the text says that what
