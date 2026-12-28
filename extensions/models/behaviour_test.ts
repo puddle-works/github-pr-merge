@@ -1301,6 +1301,22 @@ Deno.test("redaction: values in quotes and after options go whole; other text st
       // Tabs and line ends count as spaces.
       ["--password\n\thunter2 end", "--password\n\t[redacted] end"],
       ["password\n:\n\nhunter2 end", "password\n:\n\n[redacted] end"],
+      [
+        "Authorization: Bearer\tabc end",
+        "Authorization: Bearer\t[redacted] end",
+      ],
+      ["Authorization: token\nabc end", "Authorization: token\n[redacted] end"],
+      [
+        "Authorization:\tBearer abc end",
+        "Authorization:\tBearer [redacted] end",
+      ],
+      [
+        "Authorization\n: token abc end",
+        "Authorization\n: token [redacted] end",
+      ],
+      ["token: Bearer\thunter end", "token: [redacted] end"],
+      ["Bearer\tabcdefg1 end", "Bearer\t[redacted] end"],
+      [`token\n${"t".repeat(20)} end`, "token\n[redacted] end"],
       // Cut off before its closing quote.
       ['--password "hunter2', '--password "[redacted]'],
       ["--secret --all", "--secret --all"],

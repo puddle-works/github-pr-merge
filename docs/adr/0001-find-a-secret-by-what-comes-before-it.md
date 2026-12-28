@@ -46,8 +46,8 @@ as `sk-…-password` looked like a token itself.
   line, as an apostrophe in it says nothing about where it ends.
 - A value after an option whose name ends in one of those words and a space,
   such as `--password x`, is replaced too, unless it starts with `-`: then it is
-  taken for the next option. At most 40 characters may stand between the `--`
-  and the word.
+  taken for the next option. Between the `--` and the word may stand at most 40
+  characters, each a letter from A to Z, a digit, `_` or `-`.
 - After `Bearer`, `Basic` or `token` in an `Authorization` header, any value is
   replaced. Elsewhere it must start with 20 letters, digits or signs of
   `._~+/=-`, or, after `Bearer` or `Basic`, have 8 characters with a digit or
@@ -83,8 +83,10 @@ stays when:
   `cd` in `"ab"cd`, what follows an empty pair of quotes, and a later line stay.
   Of `token=https://me:ab@cd"ef@example.com`, the end stays;
 - its name or option isn't one of those above: `pass`, `pwd`, `credential`,
-  `password_prod`, `--password-file`, `-p` or `-u`, or the option has more than
-  40 characters before the word;
+  `password_prod`, `--password-file`, `-p` or `-u`, or the option has another
+  sign or more than 40 characters before the word, as `--db.password x` and
+  `--auth:token x` do. With `=` for the space, its value goes, as after any
+  name;
 - it follows an option and starts with `-`;
 - it follows `Bearer` or `Basic` in quotes, or, outside a header, as a short
   word of letters only; or its header names another way to sign in;
