@@ -87,8 +87,9 @@ full list:
 - A private key.
 
 Some text that is no secret goes too. After the `://` of a web address, that is
-anything up to an `@` or a `[redacted]`, within the same limits. So the site's
-name goes when a name such as `token=` follows it.
+anything up to the last `@` or `[redacted]` within 500 characters, with no `/`
+or space before it. So the site's name goes when a name such as `token=` follows
+it, and in a line of JSON several fields can go, and part of the last one.
 
 **Version 2026.12.10.1 could keep a password it should have hidden.** When a
 name such as `token:` came right before another name, it hid the word

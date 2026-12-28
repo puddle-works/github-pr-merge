@@ -91,8 +91,10 @@ is left for a later version.
 A web address loses its host when a name such as `token=` follows it before any
 slash, as in `https://example.com?token=x`: nothing in the text says that what
 stands there isn't a password. After a slash, the host stays. For the same
-reason other text goes when an `@` or a replaced value follows within 500
-characters, such as the next field of a line of JSON.
+reason other text goes up to the last `@` or replaced value within 500
+characters, with no `/` or space before it. In a line of JSON several fields can
+go, also ones without an `@`, and part of the last: after the `@`, the rest of
+it stays.
 
 Results that are already stored are not rewritten; the README says what to do
 about them.
