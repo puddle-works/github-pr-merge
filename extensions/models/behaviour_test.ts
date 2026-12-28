@@ -1175,6 +1175,46 @@ Deno.test("gh failures throw a plain, redacted message, never an empty list", as
   assert(!err.message.includes(pat));
 });
 
+Deno.test("a secret in the title, a retarget's error or GitHub's refusal is hidden", async () => {
+  const leak = "bad password=hunter22 end";
+  const hidden = "bad password=[redacted] end";
+  const title = fake([
+    ...repoRoutes(),
+    prRoute(7, () => openPr({ title: leak })),
+  ]);
+  const [read] = await run(args(), SETTINGS, title.deps);
+  assertEquals(read.title, hidden);
+  assert(!JSON.stringify(read).includes("hunter22"));
+
+  const retarget = fake([
+    ...stacked("feat-a", branch(), [{
+      number: 5,
+      headRefOid: TIP,
+      baseRefName: "main",
+    }]),
+    prRoute(7, () => openPr({ baseRefName: "feat-a" })),
+    [/^pr edit 7 /, () => fail(leak)],
+  ]);
+  const [stopped] = await run(args({ merge: true }), SETTINGS, retarget.deps);
+  assert(
+    stopped.reasons.includes(`Retarget to main failed: ${hidden}`),
+    `${stopped.reasons}`,
+  );
+  assert(!JSON.stringify(stopped).includes("hunter22"));
+
+  const refusal = fake([
+    ...repoRoutes(),
+    prRoute(7, () => openPr()),
+    [/^pr merge 7 /, () => fail(leak)],
+  ]);
+  const [refused] = await run(args({ merge: true }), SETTINGS, refusal.deps);
+  assert(
+    refused.reasons.includes(`GitHub refused the merge: ${hidden}`),
+    `${refused.reasons}`,
+  );
+  assert(!JSON.stringify(refused).includes("hunter22"));
+});
+
 Deno.test("gh not signed in says how to sign in", async () => {
   const f = fake([
     [
@@ -1267,6 +1307,9 @@ Deno.test("redaction: values in quotes and after options go whole; other text st
         "Bearer\n[redacted] end",
       ],
       ['token="x"', 'token="[redacted]"'],
+      ["passwd: hunter2 end", "passwd: [redacted] end"],
+      ["api-key=hunter2 end", "api-key=[redacted] end"],
+      ["apikey: hunter2 end", "apikey: [redacted] end"],
     ]
   ) assertEquals(redact(text), kept);
 });
@@ -1313,6 +1356,7 @@ Deno.test("redaction: a value goes whole when its quote isn't closed or is escap
       ["use Bearer hunter22 then", "use Bearer [redacted] then"],
       ["password: Bearer abc end", "password: [redacted] end"],
       [`use token ${"t".repeat(20)} then`, "use token [redacted] then"],
+      [`use token ${"t".repeat(19)} then`, `use token ${"t".repeat(19)} then`],
       ["use Basic token=a,hunter22 then", "use Basic [redacted] then"],
       ["use Basic aHVudGVy= then", "use Basic [redacted] then"],
       // Words in a title, not values.
@@ -1348,6 +1392,13 @@ Deno.test("redaction: in a web address, what a password holds between its last @
       ],
     ]
   ) assertEquals(redact(text), kept);
+});
+
+Deno.test("redaction: in a web address, up to 500 characters before the @ go", () => {
+  const long = `https://me:${"x".repeat(497)}@example.com end`;
+  assertEquals(redact(long), "https://[redacted]@example.com end");
+  const longer = `https://me:${"x".repeat(498)}@example.com end`;
+  assertEquals(redact(longer), longer);
 });
 
 Deno.test("redaction: in a web address, a password that goes on after a secret's name and empty quotes goes", () => {

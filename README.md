@@ -42,45 +42,53 @@ merge commit read back, and a one-line text.
 A failing job's last 20 log lines, the pull request's title and any error from
 `gh` are kept in the result. Other people's programs write those logs, so a
 password or token can be in them. Before anything is kept, what looks like one
-is replaced with `[redacted]`. This catches the common ways to write one, not
-all:
+is replaced with `[redacted]`. **Only these are replaced:**
 
-- well-known kinds of token, such as GitHub's, Slack's and AWS's;
-- the value right after a name such as `password:`, `DB_PASSWORD=` or
-  `api_key:`, on the same line or the next: all of it in quotes on one line, or
-  else its first word;
-- the value right after an option such as `--password` or `--token`;
-- what follows `Bearer` or `Basic` in an `Authorization:` header, and elsewhere
-  if it is 20 characters or longer, or 8 or longer with a digit or `=` in it;
-- a user name and password in a web address, such as `https://me:x@example.com`,
-  if the address is written with a plain `://`.
+- A token of a kind known by how it starts: GitHub's, Slack's and AWS's, and
+  keys that start with `sk-`.
+- The value after a name and a `:` or `=`. The name has to end in `token`,
+  `secret`, `password`, `passwd`, `api_key`, `api-key` or `apikey`, as
+  `DB_PASSWORD` does; capitals don't matter. Only a quote and spaces may stand
+  between the name and the sign. The value is the first word after the sign, on
+  the same line or the next. If that word is `Bearer` or `Basic`, the next one
+  goes too.
+- The value after an option whose name ends in one of those words, such as
+  `--db-password`, and a space. A value that starts with `-` is taken for the
+  next option.
+- The word after `Bearer`, `Basic` or `token` in an `Authorization:` header.
+  Elsewhere it has to start with 20 letters, digits or signs of `._~+/=-`, or,
+  after `Bearer` or `Basic`, be 8 characters or longer with a digit or `=` in
+  it.
+- In a web address with a plain `://`, what comes before the last `@`, such as a
+  user name and password: at most 500 characters, without a `/` or a space.
 
-**It can't recognise every secret.** One with no such name or shape stays
-readable. A private key isn't recognised and is kept. These stay too, in whole
-or in part:
+A value ends at the first space or quote. One that starts with a quote ends at
+the closing quote, or at the end of the line if there is none. Only a value
+after a name or an option can start with a quote.
 
-- After a name: a value whose name goes on after the word, as in
-  `password_prod:`, or is another word, such as `pass`, `pwd`, `passphrase` or
-  `credential`. A value after `=>`, or after quotes written with backslashes, as
-  in JSON inside a text. A value on the line after `|` or `>`, as YAML writes
-  long ones. A value with something else before it, such as a bracket and a
-  quote, or a comment.
-- Of the value itself: without quotes around it, what comes after the first
-  space or quote. In quotes, the lines after the first, and what is joined to
-  the closing quote, as `cd` in `"ab"cd`. Right after an empty pair of quotes,
-  all of it.
-- After an option: a value that starts with `-`, as it looks like the next
-  option, and one after a longer name, such as `--password-file`.
-- After `Bearer` or `Basic`: a value in quotes, and any other way to sign in
+**Everything else stays readable, secret or not.** These are examples, not a
+full list:
+
+- No sign after the name: `password x`, "the password is x", a row of a table,
+  `<password>x</password>`, `password -> x` or `password%3Dx`. The same goes for
+  a name with a backslash before its quote, as in JSON inside a text.
+- Something else is the first word after the sign: in `password := x`,
+  `password => x` and `password :: x`, only the rest of the sign is replaced. So
+  it is with the `|` or `>` that YAML writes before a long value, a bracket
+  before a quote, or a comment.
+- The value has ended: `cd` in `"ab"cd`, what follows an empty pair of quotes,
+  the second line of a value in quotes, and the second word of one without.
+- Another name or option: `pass`, `pwd`, `credential`, `password_prod`,
+  `--password-file`, `-p x`, or `-u me:x`.
+- After `Bearer` or `Basic`, a value in quotes; and any other way to sign in
   that an `Authorization:` header names.
-- In a web address: a password with a `/` or a space in it, or longer than 500
-  characters. And any password in an address without a plain `://`: one that
-  starts with `//`, has backslashes before its slashes, or is percent-encoded
-  inside another address.
+- A web address written another way: one that starts with `//`, has backslashes
+  before its slashes, or is percent-encoded inside another address.
+- A private key.
 
-After the `://` of any web address, other text can be hidden too: up to an `@`
-or a `[redacted]` that comes within 500 characters without a `/` or a space
-before it. So the site's name goes when a name such as `token=` follows it.
+Some text that is no secret goes too. After the `://` of a web address, that is
+anything up to an `@` or a `[redacted]`, within the same limits. So the site's
+name goes when a name such as `token=` follows it.
 
 **Version 2026.12.10.1 could keep a password it should have hidden.** When a
 name such as `token:` came right before another name, it hid the word

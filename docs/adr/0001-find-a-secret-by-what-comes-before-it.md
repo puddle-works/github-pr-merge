@@ -3,7 +3,9 @@
 ## Status
 
 Accepted, 28 Dec 2026, for version 2026.12.28.1. The portfolio manager asked for
-the fix that day (Y1163). It is the first decision recorded here.
+the fix that day (Y1163). It is the first decision recorded here. The
+consequences were reworded the same day, after a review: they now give the rule
+for what stays readable.
 
 ## Context
 
@@ -59,33 +61,32 @@ In the example both words of the second line become `[redacted]`. Hiding too
 much is the safe side. Everything 2026.12.10.1 hid is still hidden; made-up
 texts were run through both versions to check that.
 
-A secret with no known name or shape stays readable. So do the later words of a
-value without quotes, and a word of letters only, under 20 characters, after
-`Basic` or `Bearer` outside a header. A password in a web address stays, in
-whole or in part, when it holds a slash or a space or is longer than 500
-characters. A value without quotes ends at the first quote, also when it is a
-whole address: of `token=https://me:ab@cd"ef@example.com`, the end stays.
+Only what the decision above names is hidden, and only up to where its value
+ends. Everything else stays readable, as it did in 2026.12.10.1. So a secret
+stays when:
 
-These shapes stay readable as well. 2026.12.10.1 kept them too, and reading them
+- no `:` or `=` follows its name, a quote and spaces aside: `password x`, a row
+  of a table, a line of `.netrc`, an XML element, `->`, a percent-encoded `=`,
+  and a name whose quote has a backslash before it, as in JSON inside a text;
+- something else is the first word after the sign: the rest of `:=`, `=>` or
+  `::` before a space, YAML's `|` or `>`, a bracket before a quote, a tag or a
+  comment;
+- its value has ended: at the first space or quote, or, in quotes, at the
+  closing quote or the end of the line. What is joined to a closing quote, as
+  `cd` in `"ab"cd`, what follows an empty pair of quotes, and a later line stay.
+  Of `token=https://me:ab@cd"ef@example.com`, the end stays;
+- its name or option isn't one of those above: `pass`, `pwd`, `credential`,
+  `password_prod`, `--password-file`, `-p` or `-u`;
+- it follows an option and starts with `-`;
+- it follows `Bearer` or `Basic` in quotes, or, outside a header, as a short
+  word of letters only; or its header names another way to sign in;
+- it is in a web address without a plain `://`, or its password there has a
+  slash or a space in it or is longer than 500 characters;
+- it is a private key, or anything else without such a name or shape.
+
+These are examples of the rule, not a list to be completed. Reading more of them
 would take a wider rule for what may stand between a name and its value, which
-is left for a later version:
-
-- a password in an address without a plain `://`: one that starts with `//`, has
-  escaped slashes, as JSON can write them, or is percent-encoded inside another
-  address;
-- a value after `=>`, and one whose quotes are escaped, as in JSON inside a
-  text;
-- a YAML block value, on the line after `|` or `>`, and any value with something
-  else before it, such as a bracket and a quote, a tag or a comment;
-- the lines after the first of a value in quotes, what is joined to its closing
-  quote, as `cd` in `"ab"cd`, and a value right after an empty pair of quotes;
-- an option's value that starts with `-`, and one after an option whose name
-  goes on after the word, such as `--password-file`;
-- a value in quotes after `Bearer` or `Basic`, and an `Authorization` header
-  with anything but `Bearer`, `Basic` or `token`;
-- a value after a name outside the list above, such as `pass`, `pwd`,
-  `passphrase` or `credential`;
-- a private key, as no shape for one is in the list.
+is left for a later version.
 
 A web address loses its host when a name such as `token=` follows it before any
 slash, as in `https://example.com?token=x`: nothing in the text says that what
