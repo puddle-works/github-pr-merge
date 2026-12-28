@@ -1865,6 +1865,16 @@ Deno.test("redaction: in a web address, up to 500 characters before the @ go", (
   assertEquals(redact(longer), longer);
 });
 
+Deno.test("redaction: in a web address, 500 characters before a final [redacted] go", () => {
+  // "token=" is 6 of the 500; the ten of [redacted] aren't counted.
+  assertEquals(redact(`x://${"x".repeat(494)}token=val`), "x://[redacted]");
+});
+
+Deno.test("redaction: in a web address, 501 characters before a final [redacted] stay", () => {
+  const long = "x".repeat(495);
+  assertEquals(redact(`x://${long}token=val`), `x://${long}token=[redacted]`);
+});
+
 Deno.test("redaction: in a web address, a password that goes on after a secret's name and empty quotes goes", () => {
   for (
     const [text, kept] of [
