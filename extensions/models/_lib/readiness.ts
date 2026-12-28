@@ -123,9 +123,10 @@ const NAMED_VALUE = new RegExp(
 
 /**
  * What a web address has before its host, up to the last "@": a password can
- * hold one.
+ * hold one. Or up to what was hidden, as a secret's name in the password takes
+ * the rest of it, the "@" and the host for its value.
  */
-const IN_ADDRESS = /:\/\/[^\s/]{1,500}@/g;
+const IN_ADDRESS = /:\/\/[^\s/]{1,500}(?:(@)|\[redacted\])/g;
 
 /** Remove anything that looks like a token or a secret's value. SHAs stay. */
 export function redact(text: string): string {
@@ -133,7 +134,7 @@ export function redact(text: string): string {
   let out = text.replace(NAMED_VALUE, "[redacted]");
   for (const re of TOKEN_PATTERNS) out = out.replace(re, "[redacted]");
   // Last: before the names, it could hide a name and leave its value.
-  return out.replace(IN_ADDRESS, "://[redacted]@");
+  return out.replace(IN_ADDRESS, "://[redacted]$1");
 }
 
 // ------------------------------------------------------------------- inputs

@@ -1291,7 +1291,7 @@ Deno.test("redaction: a value goes whole when its quote isn't closed or is escap
       // Another name in the address: its value goes too.
       [
         "https://a@password=b@hunter22",
-        "https://[redacted]@password=[redacted]",
+        "https://[redacted]",
       ],
       [
         "see https://example.com/package/@std/assert",
@@ -1318,6 +1318,49 @@ Deno.test("redaction: a value goes whole when its quote isn't closed or is escap
       // Words in a title, not values.
       ["Basic authentication support", "Basic authentication support"],
       ["Bearer hunter2 is short", "Bearer hunter2 is short"],
+    ]
+  ) assertEquals(redact(text), kept);
+});
+
+Deno.test("redaction: in a web address, what a password holds between its last @ and a secret's name goes", () => {
+  for (
+    const [text, kept] of [
+      // The host goes with the value of that name.
+      [
+        "https://me:ab@hunter22-password=cdef@example.com/x",
+        "https://[redacted]",
+      ],
+      [
+        "https://me:ab@hunter22,api_key='cd ef'gh@example.com/x",
+        "https://[redacted]@example.com/x",
+      ],
+      // The "@" can be part of the password, so the host goes here too.
+      ["https://me:x@example.com?token=y end", "https://[redacted] end"],
+      // The value of the name holds the only "@".
+      ["https://me:hunter22DB_SECRET='@example.com/x", "https://[redacted]"],
+      // Nothing says that this one has no password.
+      ["https://example.com?token=y end", "https://[redacted] end"],
+      // A "/" before the name: the host stays.
+      ["https://example.com/?token=y", "https://example.com/?token=[redacted]"],
+      [
+        "https://me:x@example.com/x?token=y",
+        "https://[redacted]@example.com/x?token=[redacted]",
+      ],
+    ]
+  ) assertEquals(redact(text), kept);
+});
+
+Deno.test("redaction: in a web address, a password that goes on after a secret's name and empty quotes goes", () => {
+  for (
+    const [text, kept] of [
+      [
+        'https://me:ab@password=""cd@hunter22@example.com/x',
+        "https://[redacted]@example.com/x",
+      ],
+      [
+        "https://me:ab@password=''hunter22-token=cdef@example.com",
+        "https://[redacted]",
+      ],
     ]
   ) assertEquals(redact(text), kept);
 });

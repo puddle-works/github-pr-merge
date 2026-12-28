@@ -45,8 +45,10 @@ as `sk-…-password` looked like a token itself.
   flaky-test-finder takes any word of 8, but here a title such as "Basic
   authentication support" would lose one.
 - What a web address has before its host is replaced, up to the last `@` before
-  a slash or space. This comes last: earlier, it could take away a name and
-  leave that name's value.
+  a slash or space, or up to a value that was already replaced, whichever comes
+  later. A password such as `ab@cd-token=ef` holds a name, whose value then
+  takes in the `@` and the host; what stands before the name must go too. This
+  comes last: earlier, it could take away a name and leave that name's value.
 - The log tail is cleaned with one line more than it keeps, as that line can be
   the name of the first value kept.
 
@@ -58,5 +60,14 @@ texts were run through both versions to check that.
 
 A secret with no known name or shape stays readable. So do the later words of a
 value without quotes, and a word of letters only, under 20 characters, after
-`Basic` or `Bearer` outside a header. Results that are already stored are not
-rewritten; the README says what to do about them.
+`Basic` or `Bearer` outside a header. A password in a web address stays, in
+whole or in part, when it holds a slash or a space or is longer than 500
+characters. A value without quotes ends at the first quote, also when it is a
+whole address: of `token=https://me:ab@cd"ef@example.com`, the end stays.
+
+A web address loses its host when a name such as `token=` follows it before any
+slash, as in `https://example.com?token=x`: nothing in the text says that what
+stands there isn't a password. After a slash, the host stays.
+
+Results that are already stored are not rewritten; the README says what to do
+about them.

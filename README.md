@@ -46,7 +46,10 @@ replaced with `[redacted]`:
 
 **It can't recognise every secret.** One with no such name or shape stays
 readable, and so does one after a longer name such as `password_prod:`. Of a value
-with spaces and no quotes, only the first word is hidden.
+with spaces and no quotes, only the first word is hidden, and only up to a quote
+inside it. A password in a web address stays, in whole or in part, if it holds a
+`/` or a space, or is longer than 500 characters. If a name such as `token=`
+follows the site's name before any `/`, the site's name is hidden too.
 
 **Version 2026.12.10.1 could keep a password it should have hidden.** When a name
 such as `token:` came right before another name, it hid the word `password:` and
