@@ -1292,6 +1292,15 @@ Deno.test("redaction: values in quotes and after options go whole; other text st
       ["DB_PASSWORD='two words' end", "DB_PASSWORD='[redacted]' end"],
       ['t --password "two words" --all', 't --password "[redacted]" --all'],
       ["t --db-token hunter2 --all", "t --db-token [redacted] --all"],
+      // At most 40 characters before the word, as the README says.
+      [
+        `--${"x".repeat(40)}token hunter2`,
+        `--${"x".repeat(40)}token [redacted]`,
+      ],
+      [`--${"x".repeat(41)}token hunter2`, `--${"x".repeat(41)}token hunter2`],
+      // Tabs and line ends count as spaces.
+      ["--password\n\thunter2 end", "--password\n\t[redacted] end"],
+      ["password\n:\n\nhunter2 end", "password\n:\n\n[redacted] end"],
       // Cut off before its closing quote.
       ['--password "hunter2', '--password "[redacted]'],
       ["--secret --all", "--secret --all"],

@@ -42,19 +42,20 @@ merge commit read back, and a one-line text.
 A failing job's last 20 log lines, the pull request's title and any error from
 `gh` are kept in the result. Other people's programs write those logs, so a
 password or token can be in them. Before anything is kept, what looks like one
-is replaced with `[redacted]`. **Only these are replaced:**
+is replaced with `[redacted]`. **Only these are replaced.** Tabs and line ends
+count as spaces here:
 
-- A token of a kind known by how it starts: GitHub's, Slack's and AWS's, and
-  keys that start with `sk-`.
+- A token of a kind known by how it starts and how long it is: GitHub's,
+  Slack's, AWS's key IDs that start with `AKIA`, and keys that start with `sk-`.
 - The value after a name and a `:` or `=`. The name has to end in `token`,
   `secret`, `password`, `passwd`, `api_key`, `api-key` or `apikey`, as
-  `DB_PASSWORD` does; capitals don't matter. Only a quote and spaces may stand
-  between the name and the sign. The value is the first word after the sign, on
-  the same line or the next. If that word is `Bearer` or `Basic`, the next one
-  goes too.
+  `DB_PASSWORD` does; capitals don't matter. Only a quote and then spaces may
+  stand between the name and the sign. The value is the first word after the
+  sign, also when it is on a later line. If that word is `Bearer` or `Basic`,
+  the next one on its line goes too.
 - The value after an option whose name ends in one of those words, such as
-  `--db-password`, and a space. A value that starts with `-` is taken for the
-  next option.
+  `--db-password`, and a space. At most 40 characters may stand between the `--`
+  and the word. A value that starts with `-` is taken for the next option.
 - The word after `Bearer`, `Basic` or `token` in an `Authorization:` header.
   Elsewhere it has to start with 20 letters, digits or signs of `._~+/=-`, or,
   after `Bearer` or `Basic`, be 8 characters or longer with a digit or `=` in
@@ -79,7 +80,8 @@ full list:
 - The value has ended: `cd` in `"ab"cd`, what follows an empty pair of quotes,
   the second line of a value in quotes, and the second word of one without.
 - Another name or option: `pass`, `pwd`, `credential`, `password_prod`,
-  `--password-file`, `-p x`, or `-u me:x`.
+  `--password-file`, `-p x`, `-u me:x`, or an option with more than 40
+  characters before the word.
 - After `Bearer` or `Basic`, a value in quotes; and any other way to sign in
   that an `Authorization:` header names.
 - A web address written another way: one that starts with `//`, has backslashes

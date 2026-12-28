@@ -33,25 +33,32 @@ as `sk-…-password` looked like a token itself.
   and still count as the name of the next. All kinds that go by what comes
   before them are one expression, which sees the text as it came. The shapes of
   known tokens come after it.
-- A name counts when it ends in `token`, `secret`, `password`, `passwd` or
-  `api_key`, so `DB_PASSWORD` does. A name that goes on after the word, such as
-  `password_prod` or `token-refresh`, doesn't, as before: titles such as "Fix
-  token-refresh: handle expiry" would lose a word.
+- A name counts when it ends in `token`, `secret`, `password`, `passwd`,
+  `api_key`, `api-key` or `apikey`, in capitals or not, so `DB_PASSWORD` does.
+  Then a quote may come, then spaces, then `:` or `=`, then spaces, then the
+  value. Tabs and line ends count as spaces, here and below. A `Bearer` or
+  `Basic` there goes together with the next word on its line. A name that goes
+  on after the word, such as `password_prod` or `token-refresh`, doesn't, as
+  before: titles such as "Fix token-refresh: handle expiry" would lose a word.
 - A value in quotes is replaced as a whole, and the quotes stay. Before, only
   its first word was replaced, together with the quotes. A quote after a
   backslash doesn't end it. Without a closing quote, it goes to the end of the
   line, as an apostrophe in it says nothing about where it ends.
-- A value after an option, such as `--password x`, is replaced too, unless it
-  starts with `-`: then it is taken for the next option.
-- After `Bearer` or `Basic` in an `Authorization` header, any value is replaced.
-  Elsewhere it must have 20 characters, or 8 with a digit or `=` among them.
-  flaky-test-finder takes any word of 8, but here a title such as "Basic
-  authentication support" would lose one.
+- A value after an option whose name ends in one of those words and a space,
+  such as `--password x`, is replaced too, unless it starts with `-`: then it is
+  taken for the next option. At most 40 characters may stand between the `--`
+  and the word.
+- After `Bearer`, `Basic` or `token` in an `Authorization` header, any value is
+  replaced. Elsewhere it must start with 20 letters, digits or signs of
+  `._~+/=-`, or, after `Bearer` or `Basic`, have 8 characters with a digit or
+  `=` among them. flaky-test-finder takes any word of 8, but here a title such
+  as "Basic authentication support" would lose one.
 - What a web address has before its host is replaced, up to the last `@` before
   a slash or space, or up to a value that was already replaced, whichever comes
-  later. A password such as `ab@cd-token=ef` holds a name, whose value then
-  takes in the `@` and the host; what stands before the name must go too. This
-  comes last: earlier, it could take away a name and leave that name's value.
+  later, within 500 characters after its `://`. A password such as
+  `ab@cd-token=ef` holds a name, whose value then takes in the `@` and the host;
+  what stands before the name must go too. This comes last: earlier, it could
+  take away a name and leave that name's value.
 - The log tail is cleaned with one line more than it keeps, as that line can be
   the name of the first value kept.
 
@@ -76,7 +83,8 @@ stays when:
   `cd` in `"ab"cd`, what follows an empty pair of quotes, and a later line stay.
   Of `token=https://me:ab@cd"ef@example.com`, the end stays;
 - its name or option isn't one of those above: `pass`, `pwd`, `credential`,
-  `password_prod`, `--password-file`, `-p` or `-u`;
+  `password_prod`, `--password-file`, `-p` or `-u`, or the option has more than
+  40 characters before the word;
 - it follows an option and starts with `-`;
 - it follows `Bearer` or `Basic` in quotes, or, outside a header, as a short
   word of letters only; or its header names another way to sign in;
