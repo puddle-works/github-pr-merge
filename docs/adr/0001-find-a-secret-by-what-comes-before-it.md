@@ -46,21 +46,29 @@ as `sk-…-password` looked like a token itself.
   line, as an apostrophe in it says nothing about where it ends.
 - A value after an option whose name ends in one of those words and a space,
   such as `--password x`, is replaced too, unless it starts with `-`: then it is
-  taken for the next option. Between the `--` and the word may stand at most 40
-  characters, each a letter from A to Z, a digit, `_` or `-`.
+  taken for the next option. Between the last `--` before the word and the word
+  may stand at most 40 characters, each a letter from A to Z, a digit, `_` or
+  `-`.
 - After `Bearer`, `Basic` or `token` in an `Authorization` header, any value is
-  replaced. Elsewhere it must start with 20 letters, digits or signs of
-  `._~+/=-`, or, after `Bearer` or `Basic`, have 8 characters with a digit or
-  `=` among them. flaky-test-finder takes any word of 8, but here a title such
-  as "Basic authentication support" would lose one.
+  replaced. The header is found as a name is: the word may have something before
+  it, as in `Proxy-Authorization`, and `=` counts as `:` does. A quote may stand
+  before the `:` and before the `Bearer`. Elsewhere it must start with 20
+  letters, digits or signs of `._~+/=-`, or, after `Bearer` or `Basic`, have 8
+  characters with a digit or `=` among them. flaky-test-finder takes any word of
+  8, but here a title such as "Basic authentication support" would lose one.
 - What a web address has before its host is replaced, up to the last `@` before
   a slash or space, or up to a value that was already replaced, whichever comes
-  later, within 500 characters after its `://`. A password such as
+  later, within 500 characters after its `://`. A value that was replaced counts
+  as the ten characters of `[redacted]` there. A password such as
   `ab@cd-token=ef` holds a name, whose value then takes in the `@` and the host;
   what stands before the name must go too. This comes last: earlier, it could
   take away a name and leave that name's value.
 - The log tail is cleaned with one line more than it keeps, as that line can be
-  the name of the first value kept.
+  the name of the first value kept. Times, colour codes and other control
+  characters but tabs, and empty lines are taken out of a log before it is
+  cleaned.
+- Lengths are counted in UTF-16 code units, as JavaScript does, so most emoji
+  count as two or more.
 
 ## Consequences
 
@@ -86,10 +94,12 @@ stays when:
   `password_prod`, `--password-file`, `-p` or `-u`, or the option has another
   sign or more than 40 characters before the word, as `--db.password x` and
   `--auth:token x` do. With `=` for the space, its value goes, as after any
-  name;
+  name. A later `--` starts the count again, so `--db.--password x` and
+  `--auth:--token x` lose their value;
 - it follows an option and starts with `-`;
-- it follows `Bearer` or `Basic` in quotes, or, outside a header, as a short
-  word of letters only; or its header names another way to sign in;
+- it follows `Bearer`, `Basic` or `token` in quotes, or, outside a header, as a
+  word that the rule above doesn't take, such as a short one; or its header
+  names another way to sign in;
 - it is in a web address without a plain `://`, or its password there has a
   slash or a space in it or is longer than 500 characters;
 - it is a private key, or anything else without such a name or shape.

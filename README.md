@@ -42,8 +42,12 @@ merge commit read back, and a one-line text.
 A failing job's last 20 log lines, the pull request's title and any error from
 `gh` are kept in the result. Other people's programs write those logs, so a
 password or token can be in them. Before anything is kept, what looks like one
-is replaced with `[redacted]`. **Only these are replaced.** Tabs and line ends
-count as spaces here:
+is replaced with `[redacted]`. In a log, the time before each line, colour codes
+and other control characters but tabs, and empty lines are taken out before
+that.
+
+**Only these are replaced.** Tabs and line ends count as spaces here. Lengths
+are counted in UTF-16 code units, so most emoji count as two or more:
 
 - A token of a kind known by how it starts and how long it is: GitHub's,
   Slack's, AWS's key IDs that start with `AKIA`, and keys that start with `sk-`.
@@ -54,19 +58,21 @@ count as spaces here:
   sign, also when it is on a later line. If that word is `Bearer` or `Basic`,
   the next one on its line goes too.
 - The value after an option whose name ends in one of those words, such as
-  `--db-password`, and a space. Between the `--` and the word may stand at most
-  40 characters, each a letter from A to Z, a digit, `_` or `-`. A value that
-  starts with `-` is taken for the next option.
-- The word after `Bearer`, `Basic` or `token` in an `Authorization:` header.
-  Elsewhere it has to start with 20 letters, digits or signs of `._~+/=-`, or,
-  after `Bearer` or `Basic`, be 8 characters or longer with a digit or `=` in
-  it.
+  `--db-password`, and a space. Between the last `--` before the word and the
+  word may stand at most 40 characters, each a letter from A to Z, a digit, `_`
+  or `-`. A value that starts with `-` is taken for the next option.
+- The word after `Bearer`, `Basic` or `token` in an `Authorization:` header, or
+  one written with `=`, in quotes or not. A name that ends in `Authorization`,
+  as `Proxy-Authorization` does, counts too. Elsewhere the word has to start
+  with 20 letters, digits or signs of `._~+/=-`, or, after `Bearer` or `Basic`,
+  be 8 characters or longer with a digit or `=` in it.
 - In a web address with a plain `://`, what comes before the last `@`, such as a
   user name and password: at most 500 characters, without a `/` or a space.
 
 A value ends at the first space or quote. One that starts with a quote ends at
-the closing quote, or at the end of the line if there is none. Only a value
-after a name or an option can start with a quote.
+the closing quote, or at the end of the line if there is none; a quote after a
+backslash doesn't close it. Only a value after a name or an option can start
+with a quote.
 
 **Everything else stays readable, secret or not.** These are examples, not a
 full list:
@@ -83,16 +89,19 @@ full list:
 - Another name or option: `pass`, `pwd`, `credential`, `password_prod`,
   `--password-file`, `-p x`, `-u me:x`, or an option with another sign or more
   than 40 characters before the word, such as `--db.password x`. With `=`, as in
-  `--db.password=x`, the value goes, as after any name.
-- After `Bearer` or `Basic`, a value in quotes; and any other way to sign in
-  that an `Authorization:` header names.
+  `--db.password=x`, the value goes, as after any name. A later `--` starts the
+  count again, so `--db.--password x` loses its value.
+- After `Bearer`, `Basic` or `token`, a value in quotes, and outside a header
+  one that the rule above doesn't take, such as a short word; and any other way
+  to sign in that an `Authorization:` header names.
 - A web address written another way: one that starts with `//`, has backslashes
   before its slashes, or is percent-encoded inside another address.
 - A private key.
 
 Some text that is no secret goes too. After the `://` of a web address, that is
 anything up to the last `@` or `[redacted]` within 500 characters, with no `/`
-or space before it. So the site's name goes when a name such as `token=` follows
+or space before it. What was replaced before counts as the ten characters of
+`[redacted]` there. So the site's name goes when a name such as `token=` follows
 it, and in a line of JSON several fields can go, and part of the last one.
 
 **Version 2026.12.10.1 could keep a password it should have hidden.** When a

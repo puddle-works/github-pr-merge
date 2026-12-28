@@ -1346,6 +1346,22 @@ Deno.test("redaction: values in quotes and after options go whole; other text st
       ["--db.password hunter2 end", "--db.password hunter2 end"],
       ["--auth:token hunter2 end", "--auth:token hunter2 end"],
       ["--db.password=hunter2 end", "--db.password=[redacted] end"],
+      // A single quote, "=" or Basic where the lines above have the other one.
+      ["'password': 'hunter2' end", "'password': '[redacted]' end"],
+      [
+        "'Authorization': 'Bearer abc' end",
+        "'Authorization': 'Bearer [redacted]' end",
+      ],
+      ["Authorization=Bearer abc end", "Authorization=Bearer [redacted] end"],
+      ["token: Basic abc end", "token: [redacted] end"],
+      ["password: -hunter2 end", "password: [redacted] end"],
+      ["--password ab=cd end", "--password [redacted] end"],
+      ["Authorization: token 1abc end", "Authorization: token [redacted] end"],
+      [`Basic ${"abcdefghij".repeat(2)} end`, "Basic [redacted] end"],
+      [`key sk-${"a".repeat(20)} end`, "key [redacted] end"],
+      [`key sk-${"abcdefghij_klmnopqrst"} end`, "key [redacted] end"],
+      // The last "--" before the word counts.
+      ["--db.--password hunter2 end", "--db.--password [redacted] end"],
       // Cut off before its closing quote.
       ['--password "hunter2', '--password "[redacted]'],
       ["--secret --all", "--secret --all"],
@@ -1418,6 +1434,400 @@ Deno.test("redaction: a value goes whole when its quote isn't closed or is escap
       ["Bearer hunter2 is short", "Bearer hunter2 is short"],
     ]
   ) assertEquals(redact(text), kept);
+});
+
+Deno.test("redaction: exactly the characters, lengths and edges that the rules name count", () => {
+  const small = "abcdefghijklmnopqrstuvwxyz";
+  const letters = small + small.toUpperCase();
+  const digits = "0123456789";
+  const word = `${letters}${digits}_`;
+  const space = " \t\n\r\u00a0";
+  const quote = "\"'";
+  // Every printable ASCII character, the spaces above and a letter beyond z.
+  const all = [
+    ...Array.from({ length: 94 }, (_, i) => String.fromCharCode(33 + i)),
+    ...space,
+    "é",
+  ];
+  const H = "[redacted]";
+  const a = (n: number) => "a".repeat(n);
+  const wrong: string[] = [];
+  const is = (text: string, want: string) => {
+    const got = redact(text);
+    if (got !== want) wrong.push(JSON.stringify({ text, got, want }));
+  };
+  const stays = (text: string) => is(text, text);
+  /** `want` when `c` is one of `chars`, else the text as it came. */
+  const iff = (chars: string, c: string, text: string, want: string) =>
+    is(text, chars.includes(c) ? want : text);
+
+  // Known tokens: how they start, what they hold and at least how much of it.
+  const kinds: [string, string, number][] = [
+    ...[..."pousr"].map((k): [string, string, number] => [
+      `gh${k}_`,
+      letters + digits,
+      30,
+    ]),
+    ["github_pat_", word, 30],
+    ...[..."abprs"].map((k): [string, string, number] => [
+      `xox${k}-`,
+      `${letters}${digits}-`,
+      10,
+    ]),
+    ["sk-", `${word}-`, 20],
+  ];
+  for (const [start, chars, least] of kinds) {
+    const token = start + a(least);
+    for (const c of all) {
+      iff(chars, c, start + c.repeat(least), H);
+      is(`${token}${c}!`, chars.includes(c) ? `${H}!` : `${H}${c}!`);
+      is(c + token, word.includes(c) ? c + token : c + H);
+      iff(chars, c, `${start}${a(least - 1)}${c}`, H);
+    }
+    is(`${token} ${token}`, `${H} ${H}`);
+    is(start + a(2000), H);
+    stays(start + a(least - 1));
+    stays(start.toUpperCase() + a(least));
+  }
+  const key = `AKIA${"A".repeat(16)}`;
+  is(`${key} ${key}`, `${H} ${H}`);
+  stays(`${key}A`);
+  stays(`akia${"A".repeat(16)}`);
+
+  for (const c of all) {
+    iff("pousr", c, `gh${c}_${a(30)}`, H);
+    iff("abprs", c, `xox${c}-${a(10)}`, H);
+    iff(small.toUpperCase() + digits, c, `AKIA${c.repeat(16)}`, H);
+    stays(`AKIA${"A".repeat(15)}${word.includes(c) ? "" : c}`);
+    iff(
+      small.toUpperCase() + digits,
+      c,
+      `AKIA${"A".repeat(8)}${c}${"A".repeat(7)}`,
+      H,
+    );
+    is(`${key}${c}`, word.includes(c) ? `${key}${c}` : `${H}${c}`);
+    is(`${c}${key}`, word.includes(c) ? `${c}${key}` : `${c}${H}`);
+
+    /** What is left of a value in which `c` stands: a space or quote ends it. */
+    const cut = (rest: string) =>
+      (space + quote).includes(c) ? `${H}${c}${rest} end` : `${H} end`;
+    /** The same, with `c` as the value's first character. */
+    const first = (kept: string) =>
+      space.includes(c)
+        ? `${c}${H} end`
+        : quote.includes(c)
+        ? kept
+        : `${H} end`;
+
+    // A name, a quote or not, spaces, the sign, spaces, the value.
+    is(`${c}password: hunter2 end`, `${c}password: ${H} end`);
+    iff("_-", c, `api${c}key: hunter2 end`, `api${c}key: ${H} end`);
+    is(
+      `password${c}: hunter2 end`,
+      ":=".includes(c)
+        ? `password${c}${H} hunter2 end`
+        : (space + quote).includes(c)
+        ? `password${c}: ${H} end`
+        : `password${c}: hunter2 end`,
+    );
+    iff(":=", c, `password${c}hunter2 end`, `password${c}${H} end`);
+    is(`password:${c}hunter2 end`, `password:${first(`${c}${H}`)}`);
+    is(`password:hunt${c}er2 end`, `password:${cut("er2")}`);
+    for (const q of quote) {
+      is(
+        `password:${q}hunt${c}er2${q} end`,
+        `password:${q}${H}${c === q || c === "\n" ? `${c}er2` : ""}${q} end`,
+      );
+      is(
+        `password:${q}hunt\\${c}er2${q} end`,
+        `password:${q}${H}${c === "\n" ? `${c}er2` : ""}${q} end`,
+      );
+    }
+    // A sign that isn't a quote doesn't open a value in quotes.
+    for (const before of ["password:", "--password "]) {
+      if (c === "-" && before[0] === "-") {
+        stays(`${before}- two words end`);
+        stays(`${before}-"two words" end`);
+        continue;
+      }
+      if (":=".includes(c) && before[0] === "-") {
+        // Both the option's value and the sign after a name.
+        is(`${before}${c} two words end`, `${before}${H} ${H} words end`);
+        is(`${before}${c}"two words" end`, `${before}${H}"${H}" end`);
+        continue;
+      }
+      is(
+        `${before}${c} two words end`,
+        before +
+          (space.includes(c)
+            ? `${c} ${H} words end`
+            : quote.includes(c)
+            ? `${c}${H}`
+            : `${H} two words end`),
+      );
+      is(
+        `${before}${c}"two words" end`,
+        before +
+          (space.includes(c)
+            ? `${c}"${H}" end`
+            : c === '"'
+            ? '""two words" end'
+            : c === "'"
+            ? `'${H}`
+            : `${H}"two words" end`),
+      );
+    }
+    // "Bearer" or "Basic" there takes the next word on its line along.
+    for (const kind of ["Bearer", "Basic"]) {
+      is(
+        `password:${kind}${c}abc end`,
+        `password:${" \t".includes(c) ? `${H} end` : cut("abc")}`,
+      );
+      is(
+        `password:${kind} ${c}abc end`,
+        " \t".includes(c) || !(space + quote).includes(c)
+          ? `password:${H} end`
+          : `password:${H} ${c}abc end`,
+      );
+      is(`password:${kind} a${c}bc end`, `password:${cut("bc")}`);
+      is(
+        `password:${kind}${c} abc end`,
+        `password:${H}${
+          " \t".includes(c)
+            ? ""
+            : (space + quote).includes(c)
+            ? `${c} abc`
+            : " abc"
+        } end`,
+      );
+    }
+
+    // An option, spaces, the value.
+    iff("-", c, `-${c}password hunter2 end`, `-${c}password ${H} end`);
+    iff(`${word}-`, c, `--${c}password hunter2 end`, `--${c}password ${H} end`);
+    iff(
+      `${space}:=`,
+      c,
+      `--password${c}hunter2 end`,
+      `--password${c}${H} end`,
+    );
+    is(
+      `--password ${c}hunter2 end`,
+      `--password ${c === "-" ? "-hunter2 end" : first(`${c}${H}`)}`,
+    );
+    is(`--password hunt${c}er2 end`, `--password ${cut("er2")}`);
+    is(`${c}--password hunter2 end`, `${c}--password ${H} end`);
+    is(`${c}--password "two words" end`, `${c}--password "${H}" end`);
+
+    // A header, and the word after its Bearer, Basic or token.
+    iff(
+      space + quote,
+      c,
+      `Authorization${c}: Bearer abc end`,
+      `Authorization${c}: Bearer ${H} end`,
+    );
+    iff(
+      ":=",
+      c,
+      `Authorization${c}Bearer abc end`,
+      `Authorization${c}Bearer ${H} end`,
+    );
+    iff(
+      space + quote,
+      c,
+      `Authorization:${c}Bearer abc end`,
+      `Authorization:${c}Bearer ${H} end`,
+    );
+    is(
+      `${c}Authorization: Bearer abc end`,
+      `${c}Authorization: Bearer ${H} end`,
+    );
+    for (const kind of ["Bearer", "Basic", "token"]) {
+      const header = `Authorization:${kind}`;
+      if (kind !== "token" || !":=".includes(c)) {
+        iff(space, c, `${header}${c}abc end`, `${header}${c}${H} end`);
+        is(
+          `${header} ${c}abc end`,
+          `${header} ${first(`${c}abc end`)}`,
+        );
+      }
+      is(`${header} a${c}bc end`, `${header} ${cut("bc")}`);
+      is(`${header} abc${c} end`, `${header} ${cut("")}`);
+      // Elsewhere: 20 characters of these, after the whole word.
+      const long = a(20);
+      if (kind !== "token" || !":=".includes(c)) {
+        iff(
+          `${word}.~+/=-`,
+          c,
+          `${kind} ${c.repeat(20)} end`,
+          `${kind} ${H} end`,
+        );
+        iff(space, c, `${kind}${c}${long} end`, `${kind}${c}${H} end`);
+      }
+      is(`${kind} ${long}${c}! end`, `${kind} ${cut("!")}`);
+      is(
+        `${c}${kind} ${long} end`,
+        `${c}${kind} ${word.includes(c) ? long : H} end`,
+      );
+    }
+    // Or 8 characters after Bearer or Basic, one of them a digit or "=".
+    for (const kind of ["Bearer", "Basic"]) {
+      iff(`${digits}=`, c, `${kind} abcdefg${c} end`, `${kind} ${H} end`);
+      iff(`${digits}=`, c, `${kind} ${c}bcdefgh end`, `${kind} ${H} end`);
+      iff(space, c, `${kind}${c}abcdefg1 end`, `${kind}${c}${H} end`);
+      is(
+        `${c}${kind} abcdefg1 end`,
+        `${c}${kind} ${word.includes(c) ? "abcdefg1" : H} end`,
+      );
+      for (
+        const text of [
+          ...[`123456${c}8`, `${c}bcdefg1`, `abc${c}def1`],
+          `abcdefgh${c}1`,
+        ]
+      ) {
+        const whole = !(space + quote).includes(c);
+        is(`${kind} ${text} end`, `${kind} ${whole ? H : text} end`);
+      }
+      is(`${kind} 1234567890${c}! end`, `${kind} ${cut("!")}`);
+    }
+
+    // A web address.
+    is(
+      `x://me${c}x@h end`,
+      `${space}/`.includes(c) ? `x://me${c}x@h end` : `x://${H}@h end`,
+    );
+    iff("@", c, `x://me${c}h end`, `x://${H}${c}h end`);
+    is(`x${c}://me@h end`, `x${c}://${H}@h end`);
+    iff(":", c, `x${c}//me@h end`, `x${c}//${H}@h end`);
+    iff("/", c, `x:${c}/me@h end`, `x:${c}/${H}@h end`);
+    iff("/", c, `x:/${c}me@h end`, `x:/${c}${H}@h end`);
+  }
+
+  // The names, in capitals or not, with something before them or not.
+  for (
+    const name of [
+      ...["token", "secret", "password", "passwd"],
+      ...["api_key", "api-key", "apikey"],
+    ]
+  ) {
+    for (const n of [name, name.toUpperCase(), `DB_${name}`, `my${name}`]) {
+      is(`${n}: hunter2 end`, `${n}: ${H} end`);
+      is(`${n}: "two words" end`, `${n}: "${H}" end`);
+      is(`--${n} hunter2 end`, `--${n} ${H} end`);
+      is(`--${n} "two words" end`, `--${n} "${H}" end`);
+    }
+    for (const q of quote) {
+      is(`${q}${name}${q}: ${q}two words${q}`, `${q}${name}${q}: ${q}${H}${q}`);
+      is(`${q}--${name} hunter2${q} end`, `${q}--${name} ${H}${q} end`);
+    }
+    // Not when the name goes on.
+    for (const n of [`${name}s`, `${name}_prod`, `${name}-file`]) {
+      stays(`${n}: hunter2 end`);
+      stays(`--${n} hunter2 end`);
+    }
+  }
+  for (
+    const name of [
+      ...["key", "pass", "pwd", "credential", "auth", "passphrase", "cookie"],
+      ...["toke", "secre", "passwor", "apike", "pa\u017f\u017fword"],
+    ]
+  ) {
+    stays(`${name}: hunter2 end`);
+    stays(`--${name} hunter2 end`);
+  }
+  for (const kind of ["bearer", "BASIC", "Token"]) {
+    is(`AUTHORIZATION: ${kind} abc end`, `AUTHORIZATION: ${kind} ${H} end`);
+    is(`${kind} ${a(20)} end`, `${kind} ${H} end`);
+  }
+  for (const kind of ["Digest", "Beare", "Bearers", "Basi", "Basics", "toke"]) {
+    stays(`Authorization: ${kind} abc end`);
+    stays(`${kind} ${a(20)} end`);
+    is(`password: ${kind} abc end`, `password: ${H} abc end`);
+  }
+  stays("Authorizatio: Bearer abc end");
+  stays("Authorizations: Bearer abc end");
+  // Only one quote on each side of the sign.
+  stays('password"": hunter2 end');
+  stays('Authorization"": Bearer abc end');
+  stays('Authorization: ""Bearer abc end');
+  is("password: token abc end", `password: ${H} abc end`);
+  is("password: Bearer Basic abc end", `password: ${H} abc end`);
+  is('--password::"two words" end', `--password:${H}"two words" end`);
+  stays("api__key: hunter2 end");
+  for (const q of quote) {
+    for (const kind of ["Bearer", "Basic", "token"]) {
+      is(
+        `Authorization: ${q}${kind} abc${q} end`,
+        `Authorization: ${q}${kind} ${H}${q} end`,
+      );
+    }
+  }
+  // Of two backslashes before a quote, the first belongs to the second.
+  is('password: "ab\\\\" cd" end', `password: "${H}" cd" end`);
+
+  // No limit on the spaces, nor on a value's length.
+  const wide = " ".repeat(2000);
+  is(`password${wide}:${wide}hunter2 end`, `password${wide}:${wide}${H} end`);
+  is(`password: Bearer${wide}abc end`, `password: ${H} end`);
+  is(`--password${wide}hunter2 end`, `--password${wide}${H} end`);
+  is(
+    `Authorization${wide}:${wide}Bearer${wide}abc end`,
+    `Authorization${wide}:${wide}Bearer${wide}${H} end`,
+  );
+  is(`token${wide}${a(20)} end`, `token${wide}${H} end`);
+  is(`Bearer${wide}abcdefg1 end`, `Bearer${wide}${H} end`);
+  const huge = a(2000);
+  for (
+    const before of [
+      ...["password: ", "password: Bearer ", "--password "],
+      ...["Authorization: token ", "token ", "Bearer 1"],
+    ]
+  ) {
+    const kept = before.replace(/(?<=: )Bearer $|1$/, "");
+    is(`${before}${huge} end`, `${kept}${H} end`);
+  }
+  is(`password: "${huge}" end`, `password: "${H}" end`);
+  for (const text of [`${huge}1`, `,${huge}1`, `,1${huge}`]) {
+    is(`Bearer ${text} end`, `Bearer ${H} end`);
+  }
+  // Nor on what stands before a name, an option or a header.
+  for (
+    const before of [
+      ...["password: ", 'password: "', "--password ", '--password "'],
+      "Authorization: Bearer ",
+    ]
+  ) is(`${huge}${before}hunter2`, `${huge}${before}${H}`);
+
+  // The shortest value: one character, and in an address too.
+  for (const before of ["password: ", "--password ", "Authorization: token "]) {
+    is(`${before}x end`, `${before}${H} end`);
+  }
+  is('--password "x" end', `--password "${H}" end`);
+  is("x://a@h", `x://${H}@h`);
+  stays("x://@h");
+  stays(`token ${a(19)} end`);
+  stays("Bearer abcdef1 end");
+  // At most 500 there, and what was hidden before counts as "[redacted]".
+  is(`x://${a(500)}@h`, `x://${H}@h`);
+  stays(`x://${a(501)}@h`);
+  // Lengths are in UTF-16 code units: most emoji are two.
+  const emoji = "\u{1f600}";
+  is(`x://${emoji.repeat(250)}@h`, `x://${H}@h`);
+  stays(`x://${emoji.repeat(250)}a@h`);
+  is(`Bearer ${emoji.repeat(3)}12 end`, `Bearer ${H} end`);
+  stays(`Bearer ${emoji.repeat(3)}1 end`);
+  is(`x://${a(484)}token=${huge}`, `x://${H}`);
+  is(`x://${a(484)}token="${huge}"@h`, `x://${H}"@h`);
+  stays("x://a[REDACTED]");
+  is("x://a@h x://b@h", `x://${H}@h x://${H}@h`);
+  // The last "--" before the word counts.
+  is("--db.--password hunter2 end", `--db.--password ${H} end`);
+  is("--auth:--token hunter2 end", `--auth:--token ${H} end`);
+  is(`--${a(45)}--password hunter2 end`, `--${a(45)}--password ${H} end`);
+  is(`---${a(40)}token hunter2 end`, `---${a(40)}token ${H} end`);
+  is("x--password hunter2 end", `x--password ${H} end`);
+
+  assertEquals(wrong, []);
 });
 
 Deno.test("redaction: in a web address, what a password holds between its last @ and a secret's name goes", () => {
