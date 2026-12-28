@@ -66,13 +66,16 @@ are counted in UTF-16 code units, so most emoji count as two or more:
   as `Proxy-Authorization` does, counts too. Elsewhere the word has to start
   with 20 letters, digits or signs of `._~+/=-`, or, after `Bearer` or `Basic`,
   be 8 characters or longer with a digit or `=` in it.
-- In a web address with a plain `://`, what comes before the last `@`, such as a
-  user name and password: at most 500 characters, without a `/` or a space.
+- In a web address with a plain `://`, what stands between that and the last
+  `@`, such as a user name and password: at most 500 characters, without a `/`
+  or a space. The `@` itself isn't counted. If there are more, an earlier `@`
+  within the limit is used, if there is one.
 
 A value ends at the first space or quote. One that starts with a quote ends at
-the closing quote, or at the end of the line if there is none; a quote after a
-backslash doesn't close it. Only a value after a name or an option can start
-with a quote.
+the closing quote, or at the end of the line if there is none. A quote right
+after an odd number of backslashes in a row (one, three, …) doesn't close it;
+after an even number (two, four, …) it does. Only a value after a name or an
+option can start with a quote.
 
 **Everything else stays readable, secret or not.** These are examples, not a
 full list:
@@ -99,10 +102,11 @@ full list:
 - A private key.
 
 Some text that is no secret goes too. After the `://` of a web address, that is
-anything up to the last `@` or `[redacted]` within 500 characters, with no `/`
-or space before it. What was replaced before counts as the ten characters of
-`[redacted]` there. So the site's name goes when a name such as `token=` follows
-it, and in a line of JSON several fields can go, and part of the last one.
+anything up to the last `@` or `[redacted]` that has at most 500 characters, and
+no `/` or space, between the `://` and itself. That `@` or `[redacted]` isn't
+counted; an earlier `[redacted]` among those characters counts as ten. So the
+site's name goes when a name such as `token=` follows it, and in a line of JSON
+several fields can go, and part of the last one.
 
 **Version 2026.12.10.1 could keep a password it should have hidden.** When a
 name such as `token:` came right before another name, it hid the word
@@ -113,13 +117,13 @@ token:
 password: correct-horse
 ```
 
-It also missed names such as `DB_PASSWORD`, all but the first word of a value in
-quotes, values after an option, short values after `Bearer`, any after `Basic`,
-passwords in web addresses, and a value whose name was on the line just above
-the 20 it keeps. Version 2026.12.28.1 hides these, within the limits above. It
-doesn't change results that are already stored: swamp keeps the last 20. If a
-job's log may have held a secret, look at those results, and change the secret
-if it is there.
+Unless another rule caught it, it also missed names such as `DB_PASSWORD`, what
+follows the first word of a value in quotes, values after an option, short
+values after `Bearer`, any after `Basic`, passwords in web addresses, and a
+value whose name was on the line just above the 20 it keeps. Version
+2026.12.28.1 hides these, within the limits above. It doesn't change results
+that are already stored: swamp keeps the last 20. If a job's log may have held a
+secret, look at those results, and change the secret if it is there.
 
 ## For the builder
 

@@ -2,10 +2,11 @@
 
 ## Status
 
-Accepted, 28 Dec 2026, for version 2026.12.28.1. The portfolio manager asked for
-the fix that day (Y1163). It is the first decision recorded here. The
-consequences were reworded the same day, after a review: they now give the rule
-for what stays readable.
+Written on 28 Dec 2026 for version 2026.12.28.1, after the portfolio manager's
+decision Y1163 that day asked for the fix. What was decided: a secret's value is
+found by the name before it, and the name is not replaced with it. It is the
+first decision recorded here. The wording was corrected the same day, after
+reviews: it now gives the rule for what stays readable.
 
 ## Context
 
@@ -40,10 +41,12 @@ as `sk-…-password` looked like a token itself.
   `Basic` there goes together with the next word on its line. A name that goes
   on after the word, such as `password_prod` or `token-refresh`, doesn't, as
   before: titles such as "Fix token-refresh: handle expiry" would lose a word.
-- A value in quotes is replaced as a whole, and the quotes stay. Before, only
-  its first word was replaced, together with the quotes. A quote after a
-  backslash doesn't end it. Without a closing quote, it goes to the end of the
-  line, as an apostrophe in it says nothing about where it ends.
+- A value in quotes is replaced as a whole, and the quotes stay. Before, its
+  first word at most was replaced, together with a quote beside it. A quote
+  right after an odd number of backslashes in a row doesn't end it; after an
+  even number it does, as each pair of backslashes belongs together. Without a
+  closing quote, it goes to the end of the line, as an apostrophe in it says
+  nothing about where it ends.
 - A value after an option whose name ends in one of those words and a space,
   such as `--password x`, is replaced too, unless it starts with `-`: then it is
   taken for the next option. Between the last `--` before the word and the word
@@ -58,11 +61,12 @@ as `sk-…-password` looked like a token itself.
   8, but here a title such as "Basic authentication support" would lose one.
 - What a web address has before its host is replaced, up to the last `@` before
   a slash or space, or up to a value that was already replaced, whichever comes
-  later, within 500 characters after its `://`. A value that was replaced counts
-  as the ten characters of `[redacted]` there. A password such as
-  `ab@cd-token=ef` holds a name, whose value then takes in the `@` and the host;
-  what stands before the name must go too. This comes last: earlier, it could
-  take away a name and leave that name's value.
+  later. At most 500 characters may stand between the `://` and that `@` or
+  `[redacted]`, which isn't counted itself; an earlier `[redacted]` among them
+  counts as ten. A password such as `ab@cd-token=ef` holds a name, whose value
+  then takes in the `@` and the host; what stands before the name must go too.
+  This comes last: earlier, it could take away a name and leave that name's
+  value.
 - The log tail is cleaned with one line more than it keeps, as that line can be
   the name of the first value kept. Times, colour codes and other control
   characters but tabs, and empty lines are taken out of a log before it is
@@ -101,7 +105,8 @@ stays when:
   a header, as a word that the rule above doesn't take, such as a short one; or
   its header names another way to sign in;
 - it is in a web address without a plain `://`, or its password there has a
-  slash or a space in it or is longer than 500 characters;
+  slash or a space in it, or more than 500 characters, the user name included,
+  stand between the `://` and the `@` after it;
 - it is a private key, or anything else without such a name or shape.
 
 These are examples of the rule, not a list to be completed. Reading more of them
@@ -111,10 +116,10 @@ is left for a later version.
 A web address loses its host when a name such as `token=` follows it before any
 slash, as in `https://example.com?token=x`: nothing in the text says that what
 stands there isn't a password. After a slash, the host stays. For the same
-reason other text goes up to the last `@` or replaced value within 500
-characters, with no `/` or space before it. In a line of JSON several fields can
-go, also ones without an `@`, and part of the last: after the `@`, the rest of
-it stays.
+reason other text goes up to the last `@` or replaced value that has at most 500
+characters, and no `/` or space, between the `://` and itself. In a line of JSON
+several fields can go, also ones without an `@`, and part of the last: after the
+`@`, the rest of it stays.
 
 Results that are already stored are not rewritten; the README says what to do
 about them.
