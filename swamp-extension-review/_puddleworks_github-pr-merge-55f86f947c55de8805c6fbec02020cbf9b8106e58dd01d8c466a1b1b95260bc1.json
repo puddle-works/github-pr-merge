@@ -1,0 +1,22 @@
+{
+  "extension": "@puddleworks/github-pr-merge",
+  "version": "2026.12.28.1",
+  "reviewedAt": "2026-12-28T19:27:57Z",
+  "dimensions": [
+    {"id":"credentials-secrets","verdict":"pass","note":"No finding in the docs-only delta. The quoted Authorization exception is limited to its own rule, and the new example and qualified readable-value lists agree with the redactor. Direct offline probes covered the previous finding and overlapping rules."},
+    {"id":"logging-quality","verdict":"na","note":"No logging behavior changed in this documentation-only delta."},
+    {"id":"error-handling","verdict":"na","note":"No error-handling behavior changed."},
+    {"id":"testing-completeness","verdict":"pass","note":"The existing 92 model tests and 2 hook tests and the scoped type check passed offline. An independent probe of 54 cases passed. Its initial inline invocation had a syntax error and was corrected before any case had run. The tests use fakes and hand-built contexts, not end-to-end GitHub tests."},
+    {"id":"idempotency-resilience","verdict":"na","note":"No runtime or retry behavior changed."},
+    {"id":"api-contracts","verdict":"na","note":"No API changed. The scoped Deno check passed for the model, libraries and tests; contracts.ts was not checked."},
+    {"id":"resource-management","verdict":"na","note":"No resource lifecycle behavior changed."},
+    {"id":"published-surface-hygiene","verdict":"pass","note":"No finding in the changed README and ADR wording. The README is an additionalFiles entry; the ADR is in the repository but not listed there. The ADR has the required four sections and does not call its status Accepted."},
+    {"id":"schema-strictness","verdict":"na","note":"No schema changed."},
+    {"id":"lifetime-gc","verdict":"na","note":"No data lifetime or cleanup behavior changed."},
+    {"id":"crud-completeness","verdict":"na","note":"No CRUD behavior changed."},
+    {"id":"preflight-checks","verdict":"na","note":"No preflight behavior changed. The coordinator reports four checks passed; this reviewer did not run Swamp or a stand-in."},
+    {"id":"instance-names","verdict":"na","note":"No instance names changed."},
+    {"id":"data-access","verdict":"na","note":"No runtime data-access behavior changed. Tests use fake gh and hand-built contexts, not end-to-end GitHub tests."},
+    {"id":"version-upgrades","verdict":"na","note":"The manifest and upgrade code are unchanged. The coordinator supplied the target content hash; this reviewer did not independently recompute it."}
+  ]
+}
