@@ -29,6 +29,16 @@ Deno.test("model type matches the app spec", () => {
   assertEquals(model.type, "@puddleworks/github-pr-merge");
 });
 
+Deno.test("one upgrade entry leads to this version and changes no setting", async () => {
+  const manifest = await Deno.readTextFile(
+    new URL("../../manifest.yaml", import.meta.url),
+  );
+  assertEquals(manifest.match(/^version: "(.+)"$/m)?.[1], model.version);
+  assertEquals(model.upgrades.map((u) => u.toVersion), [model.version]);
+  const old = { allowedOwners: "example" };
+  assertEquals(model.upgrades[0].upgradeAttributes(old), old);
+});
+
 Deno.test("run arguments are exactly the specification inputs", () => {
   assertEquals(Object.keys(RunArgsSchema.shape).sort(), [
     "expectedHeads",

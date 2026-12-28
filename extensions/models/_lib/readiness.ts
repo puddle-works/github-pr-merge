@@ -90,19 +90,50 @@ const TOKEN_PATTERNS: RegExp[] = [
   /\bsk-[A-Za-z0-9_-]{20,}/g,
 ];
 
+const NAME = "(?:token|secret|password|passwd|api[_-]?key)";
+const NAME_BEFORE = `${NAME}["']?\\s*[:=]\\s*`;
+const OPTION_BEFORE = `--[\\w-]{0,40}${NAME}\\s+`;
+const HEADER_BEFORE =
+  `Authorization["']?\\s*[:=]\\s*["']?(?:Bearer|Basic|token)\\s+`;
+/**
+ * A secret's value, by what comes before it. That is only looked at, not
+ * matched: in "token:", next line "password: x", the word "password:" is taken
+ * for the value of "token:", and must still count as the name of x (ADR 0001).
+ * All in one expression, so that each part sees the text as it came.
+ */
+const NAMED_VALUE = new RegExp(
+  [
+    // In quotes, after a name or an option: up to the closing quote, or to the
+    // end of the line without it.
+    `(?<=(?:${NAME_BEFORE}|${OPTION_BEFORE})(["']))(?:\\\\.|(?!\\1)[^\\n])+`,
+    // x after a name, with "Bearer" or "Basic" before it or not.
+    `(?=[^\\s"'])(?<=${NAME_BEFORE})(?:(?:Bearer|Basic)[ \\t]+)?[^\\s"']+`,
+    // x after an option, unless it is the next option.
+    `(?=[^\\s"'-])(?<=${OPTION_BEFORE})[^\\s"']+`,
+    // x in an Authorization header.
+    `(?=[^\\s"'])(?<=${HEADER_BEFORE})[^\\s"']+`,
+    // 20 characters or more after Bearer, Basic or token.
+    `(?=[A-Za-z0-9._~+/=-]{20})(?<=\\b(?:Bearer|Basic|token)\\s+)[^\\s"']+`,
+    // 8 or more after Bearer or Basic, if one is a digit or "=": a title can
+    // say "Basic authentication".
+    `(?=[^\\s"'])(?<=\\b(?:Bearer|Basic)\\s+)(?=[^\\s"']*[\\d=])[^\\s"']{8,}`,
+  ].join("|"),
+  "gi",
+);
+
+/**
+ * What a web address has before its host, up to the last "@": a password can
+ * hold one.
+ */
+const IN_ADDRESS = /:\/\/[^\s/]{1,500}@/g;
+
 /** Remove anything that looks like a token or a secret's value. SHAs stay. */
 export function redact(text: string): string {
-  let out = text;
+  // Named values first: a token's shape could take in the name after it.
+  let out = text.replace(NAMED_VALUE, "[redacted]");
   for (const re of TOKEN_PATTERNS) out = out.replace(re, "[redacted]");
-  out = out.replace(
-    /\b(Bearer|token)\s+[A-Za-z0-9._~+/=-]{20,}/gi,
-    (_m, word) => `${word} [redacted]`,
-  );
-  out = out.replace(
-    /\b(token|secret|password|passwd|api[_-]?key)(\s*[:=]\s*)["']?[^\s"']+["']?/gi,
-    (_m, key, sep) => `${key}${sep}[redacted]`,
-  );
-  return out;
+  // Last: before the names, it could hide a name and leave its value.
+  return out.replace(IN_ADDRESS, "://[redacted]@");
 }
 
 // ------------------------------------------------------------------- inputs
@@ -311,7 +342,9 @@ export function logTail(log: string, lines = 20): string {
         .replace(/^\uFEFF?\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z ?/, "")
     )
     .filter((l) => l.trim() !== "");
-  return redact(out.slice(-lines).join("\n"));
+  // One line more is read, as it can be the name of the first value kept.
+  return redact(out.slice(-lines - 1).join("\n")).split("\n").slice(-lines)
+    .join("\n");
 }
 
 // -------------------------------------------------------------- readiness

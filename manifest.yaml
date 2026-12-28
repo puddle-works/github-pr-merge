@@ -1,6 +1,6 @@
 manifestVersion: 1
 name: "@puddleworks/github-pr-merge"
-version: "2026.12.10.1"
+version: "2026.12.28.1"
 description: "Report whether a GitHub pull request is ready to merge and, only when asked, retarget a stacked one and merge it pinned to its head commit, alone or as an ordered train."
 repository: "https://github.com/puddle-works/github-pr-merge"
 license: MIT

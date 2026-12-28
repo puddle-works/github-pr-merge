@@ -101,7 +101,15 @@ interface MethodContext {
 /** The `@puddleworks/github-pr-merge` model: one `run` method that writes one result. */
 export const model = {
   type: "@puddleworks/github-pr-merge",
-  version: "2026.12.10.1",
+  version: "2026.12.28.1",
+  upgrades: [
+    {
+      toVersion: "2026.12.28.1",
+      description:
+        "Removes secrets that 2026.12.10.1 left in log tails, titles and gh's messages, such as one whose name came right after another name. No settings changed; a result stored earlier keeps what it held.",
+      upgradeAttributes: (old: Record<string, unknown>) => old,
+    },
+  ],
   globalArguments: GlobalArgsSchema,
   resources: {
     result: {

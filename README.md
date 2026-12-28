@@ -25,9 +25,44 @@ or that has none. It uses a merge commit unless the repository allows only
 squash or rebase.
 
 It reaches GitHub only through the `gh` CLI, signed in as you (`gh auth
-login`), and records no token.
+login`), and never reads or records the token `gh` signs in with.
 
 **You get:** One item per pull request: its check counts, each failing job with its name, link and log tail, head commit, mergeability, review decision, base branch and whether it has merged or been deleted, whether it is ready and why not, what was done (none, retargeted, merged, stopped, not reached) with the merge commit read back, and a one-line text.
+
+### Secrets in what it keeps
+
+A failing job's last 20 log lines, the pull request's title and any error from
+`gh` are kept in the result. Other people's programs write those logs, so a
+password or token can be in them. Before anything is kept, what looks like one is
+replaced with `[redacted]`:
+
+- well-known kinds of token, such as GitHub's, Slack's and AWS's;
+- what follows a name such as `password:`, `DB_PASSWORD=` or `api_key:`, on the
+  same line or the next, with or without quotes;
+- what follows an option such as `--password` or `--token`;
+- what follows `Bearer` or `Basic` in an `Authorization:` header, and elsewhere if
+  it is 20 characters or longer, or 8 or longer with a digit or `=` in it;
+- a user name and password in a web address, such as `https://me:x@example.com`.
+
+**It can't recognise every secret.** One with no such name or shape stays
+readable, and so does one after a longer name such as `password_prod:`. Of a value
+with spaces and no quotes, only the first word is hidden.
+
+**Version 2026.12.10.1 could keep a password it should have hidden.** When a name
+such as `token:` came right before another name, it hid the word `password:` and
+kept the password:
+
+```text
+token:
+password: correct-horse
+```
+
+It also missed names such as `DB_PASSWORD`, all but the first word of a value in
+quotes, values after an option, short values after `Bearer`, any after `Basic`,
+passwords in web addresses, and a value whose name was on the line just above the
+20 it keeps. Version 2026.12.28.1 hides these, as the list above says. It doesn't
+change results that are already stored: swamp keeps the last 20. If a job's log may
+have held a secret, look at those results, and change the secret if it is there.
 
 ## For the builder
 

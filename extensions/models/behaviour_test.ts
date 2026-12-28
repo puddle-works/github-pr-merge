@@ -1216,6 +1216,118 @@ Deno.test("redaction removes tokens, keeps SHAs and ordinary hyphenated words", 
   for (const [input, want] of cases) assertEquals(redact(input), want, input);
 });
 
+Deno.test("redaction: a name before another name doesn't leave that one's value readable", () => {
+  for (
+    const text of [
+      "token:\npassword: hunter22secretXYZ",
+      "token:\r\npassword: hunter22secretXYZ\r\n",
+      "secret=\napi_key: hunter22secretXYZ",
+      "token:\nDB_PASSWORD: hunter22secretXYZ",
+      "token:\nsecret:\npassword: hunter22secretXYZ",
+      'token:\npassword: "two hunter22secretXYZ words"',
+      'token:\n"password": "two hunter22secretXYZ words"',
+      'token:\n"password": hunter22secretXYZ',
+      "invalid token: password: hunter22secretXYZ",
+      "--token\n--password hunter22secretXYZ",
+      "--token\npassword: hunter22secretXYZ",
+      "--token password=\nhunter22secretXYZ",
+      "token: Bearer hunter22secretXYZ",
+      // The opening quote belongs to the second name's value.
+      "secret=token='two hunter22secretXYZ words'",
+      '--secret\ntoken="hunter22secretXYZ',
+      "Bearer the-name-of-this-password: hunter22secretXYZ",
+      "sk-learn-and-the-other-password: hunter22secretXYZ",
+    ]
+  ) {
+    const kept = redact(text);
+    assert(!kept.includes("hunter22"), JSON.stringify([text, kept]));
+  }
+});
+
+Deno.test("redaction: values in quotes and after options go whole; other text stays", () => {
+  for (
+    const [text, kept] of [
+      ["token:\npassword: hunter22secretXYZ", "token:\n[redacted] [redacted]"],
+      ['password: "two words" end', 'password: "[redacted]" end'],
+      ["DB_PASSWORD='two words' end", "DB_PASSWORD='[redacted]' end"],
+      ['t --password "two words" --all', 't --password "[redacted]" --all'],
+      ["t --db-token hunter2 --all", "t --db-token [redacted] --all"],
+      // Cut off before its closing quote.
+      ['--password "hunter2', '--password "[redacted]'],
+      ["--secret --all", "--secret --all"],
+      ['the password "two words"', 'the password "two words"'],
+      ['password: "" next', 'password: "" next'],
+      ["the token\npassed: 12 tests", "the token\npassed: 12 tests"],
+      ["Fix token-refresh: handle expiry", "Fix token-refresh: handle expiry"],
+      // Hidden before this version too.
+      ["password:\nhunter2\nnext", "password:\n[redacted]\nnext"],
+      ["password: x", "password: [redacted]"],
+      [
+        "Bearer\npassword=abcdefghijklmnop;hunter2 end",
+        "Bearer\n[redacted] end",
+      ],
+      ['token="x"', 'token="[redacted]"'],
+    ]
+  ) assertEquals(redact(text), kept);
+});
+
+Deno.test("redaction: a value goes whole when its quote isn't closed or is escaped, and in an address or header", () => {
+  for (
+    const [text, kept] of [
+      ["password=\"two it's hunter22\nnext", 'password="[redacted]\nnext'],
+      ["--token 'ab two hunter22\nnext", "--token '[redacted]\nnext"],
+      ['password="ab\\"two hunter22" end', 'password="[redacted]" end'],
+      // A Windows folder: its last sign isn't an escape, so more goes.
+      [
+        'password="C:\\" token="ab hunter22"',
+        'password="[redacted]"[redacted]"',
+      ],
+      ["password=ab,hunter22;two end", "password=[redacted] end"],
+      [
+        "https://me:a@hunter22@example.com/x",
+        "https://[redacted]@example.com/x",
+      ],
+      ["https://me:a!hunter22!b@localhost/x", "https://[redacted]@localhost/x"],
+      // Another name in the address: its value goes too.
+      [
+        "https://a@password=b@hunter22",
+        "https://[redacted]@password=[redacted]",
+      ],
+      [
+        "see https://example.com/package/@std/assert",
+        "see https://example.com/package/@std/assert",
+      ],
+      [
+        "Authorization: Bearer hunter22 end",
+        "Authorization: Bearer [redacted] end",
+      ],
+      [
+        '"authorization": "token hunter22"',
+        '"authorization": "token [redacted]"',
+      ],
+      [
+        "Authorization: Basic hunter,x$y end",
+        "Authorization: Basic [redacted] end",
+      ],
+      ["use Bearer hunter22, then", "use Bearer [redacted] then"],
+      ["use Bearer hunter22 then", "use Bearer [redacted] then"],
+      ["password: Bearer abc end", "password: [redacted] end"],
+      [`use token ${"t".repeat(20)} then`, "use token [redacted] then"],
+      ["use Basic token=a,hunter22 then", "use Basic [redacted] then"],
+      ["use Basic aHVudGVy= then", "use Basic [redacted] then"],
+      // Words in a title, not values.
+      ["Basic authentication support", "Basic authentication support"],
+      ["Bearer hunter2 is short", "Bearer hunter2 is short"],
+    ]
+  ) assertEquals(redact(text), kept);
+});
+
+Deno.test("logTail hides a value whose name is on the line above the ones kept", () => {
+  const log = ["first", "password:", "hunter22secretXYZ", "two", "three"];
+  assertEquals(logTail(log.join("\n"), 3), "[redacted]\ntwo\nthree");
+  assertEquals(logTail(log.join("\n"), 9).split("\n").length, 5);
+});
+
 // ---------------------------------------------------------------- real gh
 
 Deno.test("realGh runs gh, returning its output and exit code, and kills it at the time limit", async () => {
